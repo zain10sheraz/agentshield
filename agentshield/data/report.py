@@ -49,6 +49,8 @@ def write_report(df: pd.DataFrame, stats: dict[str, Any], path: Path) -> None:
         f"- Texts with conflicting labels dropped: {stats['dedup']['label_conflicts_dropped']:,}",
         f"- Near-duplicates dropped (MinHash, Jaccard >= 0.8, same label): "
         f"{stats['dedup']['near_dropped']:,}",
+        f"- Noisy-source attack rows that are near-copies of a benign row elsewhere (label noise): "
+        f"{stats['noisy_attack_labels_dropped']:,}",
         f"- Rows dropped for being near-copies of a held-out (OOD) source: "
         f"{stats['ood_neighbours_dropped']:,}",
         f"- **Cross-split near-duplicate pairs (leakage check): {stats['leakage_pairs']}**",
@@ -61,6 +63,16 @@ def write_report(df: pd.DataFrame, stats: dict[str, Any], path: Path) -> None:
             f"| {s} | {v['judged']} | {v['disagree']} |"
             for s, v in sorted(stats["judge"]["per_source"].items())
         ],
+        "",
+        "## Limits of this dataset (read before trusting any score)",
+        "",
+        "- About 40% of attacks come from templates, so in-distribution test F1 will look high; "
+        "the OOD split (real attacks from unseen sources) is the honest generalisation number.",
+        "- Second-opinion LLM labels cover only part of the data (Groq free tier: ~200k tokens "
+        "per model per day); the coverage table above shows exactly which sources.",
+        "- Public labels contain some noise (see hand-check).",
+        "- Hard negatives are 26% of benign, below the 30% target "
+        "(limited supply of distinct ones).",
         "",
         "## Frozen test sets",
         "",
