@@ -27,3 +27,16 @@ One entry per evening: what shipped, real numbers, what broke, commit count, wha
 - Day 3 skeleton: `agentshield/data/generate.py` with a JSONL batch cache.
 - Broke: mypy is very slow on a cold cache with 8 GB RAM (several minutes), and background jobs were interrupted once by a session restart. Nothing lost.
 - Commits today: 12 (plus the brief). Next: Day 3 — generated data, dedup, splits, OOD holdout, 15k+ examples.
+
+## Day 3 — Tue 8 Dec 2026
+- **Dataset built:** 40,217 examples (20,418 attacks / 19,799 benign), `data/dataset.parquet`, built by `dvc` stages `generate → label → build`. Splits: train 29,948 · val 3,884 · test 3,709 · OOD 2,676 (whole sources held out: lakera_gandalf, deepset, jackhhao_jailbreak).
+- **Sources:** public rows (Day 2) + ~12k template rows (5 attack types, same carrier formats as benign twins, 8% obfuscated: base64, zero-width, leetspeak) + 1,990 LLM-written rows (Groq `gpt-oss-20b`, 88 of 99 batches parsed; jailbreak batches mostly refused, so jailbreaks come from templates and public data). About 40% of attacks are templated.
+- **Cleaning:** 3,149 exact duplicates, 4,218 near-duplicates (MinHash, Jaccard ≥ 0.8), 6 conflicting-label texts, 87 second-opinion disagreements, 4 noisy attack labels, 3 near-copies of OOD rows dropped.
+- **Leakage proof:** 0 exact duplicates, 0 hashes shared between splits, 0 near-duplicate pairs across splits, no OOD source in train. Splits are made by near-duplicate *cluster*, so a benign email and its attacked twin always sit in the same split.
+- **Frozen hashes:** test `e9395881…`, OOD `fcc40888…` in `data/frozen.json`.
+- **Hand check (20 samples):** 18 correct, 2 borderline, 1 wrong (a PromptShield "attack" with no injection in it). Details in `data/handcheck.md`.
+- **Second-opinion judge (`gpt-oss-120b`):** covers 897 LLM-generated attacks (9% disagreed), 263 hard negatives (2% disagreed) and a template control: 100% agreement on templated direct/jailbreak and benign, but only 65–85% on templated indirect/exfiltration/tool_output (the judge misses obfuscated payloads and, before a fix, long texts cut off the payload). **It does not cover the public sources**: Groq's free tier is 200k tokens/day/model and was used up.
+- **Shortfalls (honest):** hard negatives are 26% of benign, not 30%; public-source label noise is only partly cleaned; judge coverage is partial.
+- **What broke:** (1) first split leaked 33 near-duplicate pairs across splits, fixed by splitting on duplicate clusters; (2) the judge truncated long texts so the payload at the end was invisible, fixed with head+tail clipping; (3) Groq rate limits, fixed by lowering `max_tokens` and resuming from the JSONL caches; (4) first template run collapsed to 6 distinct jailbreaks after dedup, fixed with combinatorial templates.
+- Redis was not started (AutoSRE containers are running); LLM batches are cached in JSONL instead.
+- Commits today: 21 on the Day 3 branch. Next: Day 4 — baselines and the evaluation harness.

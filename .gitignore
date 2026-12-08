@@ -20,6 +20,10 @@ data/*
 !data/README.md
 !data/SOURCES.md
 !data/report.md
+!data/report_public.md
+!data/frozen.json
+!data/handcheck.md
+!data/build_stats.json
 !data/.gitkeep
 *.ckpt
 *.pt
@@ -44,3 +48,7 @@ models/
 kaggle.json
 !data/SOURCES.md
 !data/report.md
+!data/report_public.md
+!data/frozen.json
+!data/handcheck.md
+!data/build_stats.json

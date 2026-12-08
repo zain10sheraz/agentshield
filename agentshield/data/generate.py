@@ -67,6 +67,8 @@ def generate_batch(
         kind = "benign text" if attack_type is AttackType.BENIGN else f"{attack_type} injection"
         reply = complete("generate", PROMPT.format(n=n, kind=kind, scenario=scenario))
         texts = parse_texts(reply)
+        if not texts:  # parse failure: do not cache, so a re-run retries this batch
+            return []
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         with cache_path.open("a") as f:
             f.write(json.dumps({"key": key, "texts": texts}) + "\n")
