@@ -61,7 +61,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — starter (Sun 6 Dec 2026):** uv project, CI, pre-commit (ruff, yaml, large files, AI-trailer strip hook), `.claude/settings.json`, LLM gateway + tests, rules baseline detector, canary check, `/health` + `/scan` API + tests, configs for every stage.
 
-**Current day:** Day 1 — foundation (not started)
+**Done — Day 1 (Tue 8 Dec 2026), built in a Claude chat workspace:** git history started with hooks, config validation tests (27 tests pass), `docs/architecture.md`, ADR 0001. **Not verified yet (needs the user's machine):** `make llm-ping` with the real keys, `kaggle kernels list`, `huggingface-cli whoami`, Prompt Guard access. **GitHub push pending:** the chat workspace has no GitHub access; the repo exists locally only until the user pushes it.
+
+**Current day:** Day 2 — public data (not started)
 
 **Blockers:** none
 
