@@ -35,7 +35,7 @@ typecheck: ## Type check
 check: lint typecheck test ## Everything CI runs
 
 data: ## Build the dataset with DVC  (Days 2-3)
-	@echo "Dataset pipeline arrives on Day 2"
+	uv run dvc repro
 
 train: ## Launch training on Kaggle  (Day 5)
 	@echo "Kaggle training arrives on Day 5"
