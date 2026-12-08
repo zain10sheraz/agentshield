@@ -15,6 +15,7 @@ htmlcov/
 
 # ml / data
 mlruns/
+mlflow.db
 mlartifacts/
 data/*
 !data/README.md
