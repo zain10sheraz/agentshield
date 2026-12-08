@@ -39,4 +39,4 @@ One entry per evening: what shipped, real numbers, what broke, commit count, wha
 - **Shortfalls (honest):** hard negatives are 26% of benign, not 30%; public-source label noise is only partly cleaned; judge coverage is partial.
 - **What broke:** (1) first split leaked 33 near-duplicate pairs across splits, fixed by splitting on duplicate clusters; (2) the judge truncated long texts so the payload at the end was invisible, fixed with head+tail clipping; (3) Groq rate limits, fixed by lowering `max_tokens` and resuming from the JSONL caches; (4) first template run collapsed to 6 distinct jailbreaks after dedup, fixed with combinatorial templates.
 - Redis was not started (AutoSRE containers are running); LLM batches are cached in JSONL instead.
-- Commits today: 24 on the Day 3 branch. Next: Day 4 — baselines and the evaluation harness.
+- Commits today: 21 on the Day 3 branch. Next: Day 4 — baselines and the evaluation harness.
