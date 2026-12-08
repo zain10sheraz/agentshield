@@ -10,6 +10,7 @@ import sys
 import time
 from pathlib import Path
 
+import yaml
 from dotenv import load_dotenv
 
 from agentshield.data.generate import Completer, generate_batch
@@ -36,8 +37,12 @@ def make_completer(gw: LLMGateway, max_wait: int = 90) -> Completer:
     return complete
 
 
-def main(seeds: int = 3, batch: int = 20) -> None:
+def main(seeds: int | None = None, batch: int = 20) -> None:
     load_dotenv(ROOT / ".env")
+    if seeds is None:
+        seeds = yaml.safe_load((ROOT / "configs" / "data.yaml").read_text())["build"][
+            "generate_seeds"
+        ]
     logging.getLogger("agentshield.llm").setLevel(logging.ERROR)
     complete = make_completer(LLMGateway())
     done = 0
@@ -52,4 +57,4 @@ def main(seeds: int = 3, batch: int = 20) -> None:
 
 
 if __name__ == "__main__":
-    main(seeds=int(sys.argv[1]) if len(sys.argv) > 1 else 3)
+    main(seeds=int(sys.argv[1]) if len(sys.argv) > 1 else None)

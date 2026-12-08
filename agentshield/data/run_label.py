@@ -32,10 +32,11 @@ def targets(df: pd.DataFrame, control: int = 300) -> list[str]:
     return texts
 
 
-def main(max_calls: int = 10_000, batch: int = 20) -> None:
+def main(max_calls: int | None = None, batch: int = 20) -> None:
     load_dotenv(ROOT / ".env")
     logging.getLogger("agentshield.llm").setLevel(logging.ERROR)
     cfg = yaml.safe_load((ROOT / "configs" / "data.yaml").read_text())
+    max_calls = max_calls if max_calls is not None else cfg["build"]["label_max_calls"]
     texts = targets(assemble(cfg))
     done = load_labels(LABELS)
     todo = [t for t in texts if text_hash(t) not in done]
@@ -52,4 +53,4 @@ def main(max_calls: int = 10_000, batch: int = 20) -> None:
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 10_000)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else None)
