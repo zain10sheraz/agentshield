@@ -11,3 +11,44 @@ stages:
           - fetch
     outs:
       - data/public.parquet
+  generate:
+    cmd: uv run python -m agentshield.data.run_generate
+    deps:
+      - agentshield/data/generate.py
+      - agentshield/data/scenarios.py
+    params:
+      - configs/data.yaml:
+          - build.generate_seeds
+    outs:
+      - data/generated/raw.jsonl:
+          persist: true   # LLM replies are cached here; never delete them on repro
+  label:
+    cmd: uv run python -m agentshield.data.run_label
+    deps:
+      - agentshield/data/label.py
+      - data/public.parquet
+      - data/generated/raw.jsonl
+    params:
+      - configs/data.yaml:
+          - build.label_max_calls
+    outs:
+      - data/generated/labels.jsonl:
+          persist: true
+  build:
+    cmd: uv run python -m agentshield.data.build
+    deps:
+      - agentshield/data/build.py
+      - agentshield/data/dedup.py
+      - agentshield/data/templates.py
+      - data/public.parquet
+      - data/generated/raw.jsonl
+      - data/generated/labels.jsonl
+    params:
+      - configs/data.yaml:
+          - build
+          - splits
+    outs:
+      - data/dataset.parquet
+    metrics:
+      - data/build_stats.json:
+          cache: false

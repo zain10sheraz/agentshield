@@ -35,10 +35,11 @@ fetch:
 build:
   seed: 42
   templates_per_type: 2500   # per carrier-based attack type (indirect, tool_output, exfiltration)
-  templates_benign: 5000     # benign twins in the same carrier formats (half hard negatives)
+  templates_benign: 14000    # benign twins in the same carrier formats (half hard negatives)
   hard_negative_share: 0.3   # share of benign rows that are hard negatives
-  label_max_calls: 600       # judge batches per run (20 texts each); resumable
+  label_max_calls: 120       # judge batches per run (20 texts each); Groq free tier is ~200k tokens/day/model
   generate_seeds: 3          # LLM generation rounds per scenario
+  noisy_sources: [promptshield, neuralchemy]   # attack labels checked against benign twins
   out: data/dataset.parquet
   report: data/report.md
 
