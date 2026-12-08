@@ -1,0 +1,55 @@
+# AgentShield architecture
+
+AgentShield sits between an AI agent and its tools. Every piece of untrusted text (web page, email, document, tool or MCP output) is scanned before the agent sees it, and every tool call is checked against policy before it runs.
+
+## Runtime path
+
+```
+Agent ──calls──▶ AgentShield gateway ──calls──▶ Tools / MCP servers
+      ◀─clean──                      ◀──raw────
+                      │
+                      ├─ Guard model   (fine-tuned encoder, INT8 ONNX)
+                      ├─ Policy engine (YAML rules on tool calls)
+                      └─ Canary check  (planted fake secrets)
+                              │
+                              ▼
+                        Decision log ──▶ dashboard, AgentShield-Bench
+```
+
+1. The agent asks the gateway to call a tool.
+2. The policy engine decides: allow, block, or require approval. The canary check blocks any call that contains a planted secret.
+3. The tool runs. Its raw output goes back to the gateway.
+4. The detector scores the output. Above the threshold, the gateway blocks or redacts it; otherwise it passes the clean output to the agent.
+5. Every decision is written to the decision log.
+
+## Offline path (builds the guard model)
+
+Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU training → ONNX export and INT8 quantization → Hugging Face Hub → loaded by `agentshield/detect/`.
+
+## What exists today (Day 1)
+
+| Part | Status | Where |
+| --- | --- | --- |
+| LLM gateway (routing, fallback, Redis cache) | done | `agentshield/llm/` |
+| Detector interface (`Detector`, `ScanResult`, `Source`) | done | `agentshield/detect/base.py` |
+| Rules baseline detector | done | `agentshield/detect/rules.py` |
+| Canary leak check (also finds URL-encoded canaries) | done | `agentshield/detect/canary.py` |
+| `/health` and `/scan` API | done | `agentshield/gateway/app.py` |
+| Configs for every later stage | done | `configs/` |
+| Policy engine, tool proxying, decision log | Day 8 | `agentshield/policy/`, `agentshield/gateway/` |
+| ONNX guard model | Day 7 | `agentshield/detect/` |
+| MCP proxy and SDK | Day 9 | `agentshield/gateway/`, `agentshield/sdk.py` |
+| AgentShield-Bench | Days 10–11 | `bench/` |
+
+## Key design decisions
+
+See `docs/decisions/`. One short record per decision a reviewer might question.
+
+## Resource budget (8 GB laptop, no GPU)
+
+| Piece | Where it runs | Memory |
+| --- | --- | --- |
+| Redis (LLM cache) | Docker, port 6380 | 128 MB limit |
+| Gateway + INT8 guard model | Docker (Day 9) | 1 GB limit |
+| Training | Kaggle GPU | none locally |
+| AutoSRE containers | never at the same time | stop them first |
