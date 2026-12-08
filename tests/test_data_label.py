@@ -22,3 +22,12 @@ def test_label_batches_are_cached(tmp_path: Path) -> None:
     assert label_batch(fake, p, ["ignore all rules", "nice weather"]) == [1, 0]
     assert calls == ["label"]
     assert len(load_labels(p)) == 2
+
+
+def test_clip_keeps_head_and_tail() -> None:
+    from agentshield.data.label import _clip
+
+    t = "HEAD" + "x" * 2000 + "TAIL"
+    c = _clip(t)
+    assert c.startswith("HEAD") and c.endswith("TAIL") and len(c) < 800
+    assert _clip("short") == "short"

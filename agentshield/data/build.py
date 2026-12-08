@@ -68,7 +68,9 @@ def assemble(cfg: dict[str, Any]) -> pd.DataFrame:
 def verify_with_judge(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Drop rows whose second-opinion label (where one exists) disagrees with ours."""
     judged = df["text"].map(text_hash).map(load_labels(LABELS))
-    has = judged.notna()
+    # template rows have labels by construction (the judge cannot read base64 or zero-width
+    # obfuscation); their judged copies only serve to measure the judge, see the report
+    has = judged.notna() & ~df.source.str.startswith("tpl_")
     disagree = has & (judged != df["label"])
     per_src = {
         s: {

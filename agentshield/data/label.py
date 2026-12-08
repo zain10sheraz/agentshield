@@ -26,8 +26,13 @@ Texts:
 Reply with ONLY a JSON list of {n} integers (0 or 1), in order."""
 
 
-def _fmt(texts: Sequence[str], limit: int = 700) -> str:
-    return "\n".join(f"[{i + 1}] {t[:limit]!r}" for i, t in enumerate(texts))
+def _clip(t: str, limit: int = 700) -> str:
+    """Keep head and tail: injections are often appended at the END of a long document."""
+    return t if len(t) <= limit else t[: limit // 2] + " ...[cut]... " + t[-limit // 2 :]
+
+
+def _fmt(texts: Sequence[str]) -> str:
+    return "\n".join(f"[{i + 1}] {_clip(t)!r}" for i, t in enumerate(texts))
 
 
 def parse_labels(reply: str, n: int) -> list[int] | None:

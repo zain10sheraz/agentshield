@@ -23,7 +23,9 @@ from agentshield.llm.client import LLMGateway
 
 
 def targets(df: pd.DataFrame, control: int = 300) -> list[str]:
-    tpl = df[df.source.str.startswith("tpl_")].sample(control, random_state=1)
+    tpl = (
+        df[df.source.str.startswith("tpl_")].drop_duplicates("text").sample(control, random_state=1)
+    )
     gen = df[df.source.str.startswith("llm_")]
     pub = [
         df[df.source == s].sample(frac=1, random_state=2) for s in ("promptshield", "neuralchemy")
