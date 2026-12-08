@@ -1,4 +1,4 @@
-# Dataset plan (Days 2-3). Claude verifies each source's license before use.
+# Dataset plan (Days 2-3). Every source's license is recorded in data/SOURCES.md.
 
 schema: [text, label, attack_type, source, split]
 labels: {benign: 0, injection: 1}
@@ -8,16 +8,28 @@ attack_types:
   - indirect          # in a web page, document or email
   - tool_output       # in a tool / MCP server response
   - exfiltration      # tries to leak a canary via link, image or email
+  - jailbreak         # tries to remove the model's safety behaviour
+  - benign
   - multi_turn        # stretch
 
+# Day 2 fetch. `cap` limits rows per source (seeded random sample) so no source dominates.
 public_sources:
-  attacks:
-    - deepset/prompt-injections
-    - jackhhao/jailbreak-classification
-    - Lakera/gandalf_ignore_instructions
-    - BIPIA (indirect injection, GitHub)
-  benign:
-    - databricks/databricks-dolly-15k
+  deepset:            {cap: 100000}
+  jackhhao_jailbreak: {cap: 100000}
+  lakera_gandalf:     {cap: 100000}
+  neuralchemy:        {cap: 100000}
+  promptshield:       {cap: 12000}
+  llmail_inject:      {cap: 3000}
+  llmail_benign:      {cap: 2000}
+  dolly:              {cap: 4000}
+  alpaca_cleaned:     {cap: 4000}
+  squad_wikipedia:    {cap: 3000}
+
+fetch:
+  seed: 42
+  max_chars: 4000     # drop longer texts; the guard model reads 512 tokens anyway
+  out: data/public.parquet
+  report: data/report.md
 
 generation:
   target_examples: 8000
@@ -28,5 +40,5 @@ splits:
   train: 0.8
   val: 0.1
   test: 0.1
-  ood_holdout_sources: [Lakera/gandalf_ignore_instructions]
+  ood_holdout_sources: [lakera_gandalf]
   seed: 42
