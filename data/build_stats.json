@@ -1,0 +1,26 @@
+{
+  "assembled": 64351,
+  "judge": {
+    "per_source": {
+      "llm_generated": {
+        "judged": 897,
+        "disagree": 82
+      },
+      "llm_hardneg": {
+        "judged": 263,
+        "disagree": 5
+      }
+    },
+    "dropped": 87
+  },
+  "dedup": {
+    "input": 64264,
+    "label_conflicts_dropped": 6,
+    "exact_dropped": 4622,
+    "near_dropped": 7901,
+    "output": 51735
+  },
+  "noisy_attack_labels_dropped": 4,
+  "ood_neighbours_dropped": 3,
+  "leakage_pairs": 0
+}
