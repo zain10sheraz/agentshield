@@ -1,0 +1,13 @@
+stages:
+  fetch:
+    cmd: uv run python -m agentshield.data.fetch
+    deps:
+      - agentshield/data/fetch.py
+      - agentshield/data/sources.py
+      - agentshield/data/schema.py
+    params:
+      - configs/data.yaml:
+          - public_sources
+          - fetch
+    outs:
+      - data/public.parquet

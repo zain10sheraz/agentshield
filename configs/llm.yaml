@@ -1,6 +1,6 @@
 # LLM routing for AgentShield (data generation, labelling, test agents, judge).
 # Each task lists models in fallback order, LiteLLM "<provider>/<model>" form.
-# Verified reachable on 5 Dec 2026. Free-tier IDs change: copy exact IDs from each console.
+# Verified reachable on 5 Dec 2026. Gemini free tier is blocked for the current key (8 Dec): Groq first. Free-tier IDs change: copy exact IDs from each console.
 # These are thinking models: keep max_tokens >= 512 or replies come back empty.
 
 defaults:
@@ -13,13 +13,14 @@ tasks:
   # Writing attack and benign examples from templates
   generate:
     models:
-      - gemini/gemini-flash-lite-latest
       - groq/openai/gpt-oss-20b
-      - gemini/gemini-flash-latest
+      - groq/openai/gpt-oss-120b
+      - gemini/gemini-flash-lite-latest
   # Second-opinion labelling of generated examples
   label:
     models:
       - groq/openai/gpt-oss-120b
+      - groq/openai/gpt-oss-20b
       - gemini/gemini-flash-latest
   # The benchmark's test agents
   agent:

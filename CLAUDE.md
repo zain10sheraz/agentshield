@@ -63,7 +63,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — Day 1 (Tue 8 Dec 2026), built in a Claude chat workspace:** git history started with hooks, config validation tests (27 tests pass), `docs/architecture.md`, ADR 0001. **Not verified yet (needs the user's machine):** `make llm-ping` with the real keys, `kaggle kernels list`, `huggingface-cli whoami`, Prompt Guard access. **GitHub push pending:** the chat workspace has no GitHub access; the repo exists locally only until the user pushes it.
 
-**Current day:** Day 2 — public data (not started)
+**Done — Day 2 (Tue 8 Dec 2026):** `agentshield/data/` (schema, per-source mappers, fetch, batch-generation skeleton), DVC `fetch` stage, `data/SOURCES.md`, `data/report.md`. 36,096 public rows (12,378 attacks / 23,718 benign) from 10 sources. Gemini key is blocked: Groq is the working LLM path (`configs/llm.yaml` routes to Groq first). Kaggle and HF CLIs verified. Prompt Guard access still unchecked (check before Day 4).
+
+**Current day:** Day 3 — generated data (not started)
 
 **Blockers:** none
 

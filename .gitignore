@@ -18,6 +18,8 @@ mlruns/
 mlartifacts/
 data/*
 !data/README.md
+!data/SOURCES.md
+!data/report.md
 !data/.gitkeep
 *.ckpt
 *.pt

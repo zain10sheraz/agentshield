@@ -1,0 +1,50 @@
+schema: '2.0'
+stages:
+  fetch:
+    cmd: uv run python -m agentshield.data.fetch
+    deps:
+    - path: agentshield/data/fetch.py
+      hash: md5
+      md5: 8cc59ce978f48879b6b5eae43fff2df8
+      size: 5839
+    - path: agentshield/data/schema.py
+      hash: md5
+      md5: c02a8014e75e86601a5538e55b1716b2
+      size: 1535
+    - path: agentshield/data/sources.py
+      hash: md5
+      md5: 4d253092bb03f5b09d8b0bbd3771c98f
+      size: 3337
+    params:
+      configs/data.yaml:
+        fetch:
+          seed: 42
+          max_chars: 4000
+          out: data/public.parquet
+          report: data/report.md
+        public_sources:
+          deepset:
+            cap: 100000
+          jackhhao_jailbreak:
+            cap: 100000
+          lakera_gandalf:
+            cap: 100000
+          neuralchemy:
+            cap: 100000
+          promptshield:
+            cap: 12000
+          llmail_inject:
+            cap: 3000
+          llmail_benign:
+            cap: 2000
+          dolly:
+            cap: 4000
+          alpaca_cleaned:
+            cap: 4000
+          squad_wikipedia:
+            cap: 3000
+    outs:
+    - path: data/public.parquet
+      hash: md5
+      md5: a1ec1820560cbe866fb4b71ef3ea51d6
+      size: 10210551
