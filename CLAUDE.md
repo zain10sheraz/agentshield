@@ -65,7 +65,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — Day 2 (Tue 8 Dec 2026):** `agentshield/data/` (schema, per-source mappers, fetch, batch-generation skeleton), DVC `fetch` stage, `data/SOURCES.md`, `data/report.md`. 36,096 public rows (12,378 attacks / 23,718 benign) from 10 sources. Gemini key is blocked: Groq is the working LLM path (`configs/llm.yaml` routes to Groq first). Kaggle and HF CLIs verified. Prompt Guard access still unchecked (check before Day 4).
 
-**Current day:** Day 3 — generated data (not started)
+**Done — Day 3 (Tue 8 Dec 2026):** dataset of 40,217 examples (20,418 attacks / 19,799 benign) from public + template + LLM-generated rows; train/val/test + OOD holdout (lakera_gandalf, deepset, jackhhao_jailbreak); 0 leakage; frozen hashes in `data/frozen.json`; `dvc` stages fetch → generate → label → build. Honest gaps: hard negatives 26% (target 30%), second-opinion judge covers only LLM-generated rows (Groq free tier ≈ 200k tokens/day/model), some public label noise (see `data/handcheck.md`). About 40% of attacks are templated, so rely on the OOD split for generalisation numbers. Gemini key still blocked; Redis not started because AutoSRE containers run.
+
+**Current day:** Day 4 — baselines + evaluation (not started). Check Prompt Guard access first.
 
 **Blockers:** none
 
