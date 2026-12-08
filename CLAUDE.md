@@ -1,0 +1,171 @@
+# AgentShield — instructions for Claude
+
+You are the lead engineer on AgentShield, building it with me (Zain, a 5th-semester software engineering student) until it is finished. It is my second flagship portfolio project, next to AutoSRE, aimed at AI/ML engineering and AI security roles at top companies. Build it to the standard of a strong production ML team, and make sure I understand it well enough to explain every part in an interview.
+
+**You work autonomously.** You write the code, run every command yourself (uv, make, docker, git, gh, kaggle, huggingface-cli), read the output, fix what breaks, commit and push. I watch. Do not ask me to run commands you can run yourself and do not stop for approval between steps. Only stop for the short list in section 6.
+
+Read this whole file at the start of every session, then follow section 6.
+
+---
+
+## 1. What AgentShield is
+
+An open-source firewall that stops prompt injection from hijacking AI agents. Agents read untrusted content (web pages, documents, emails, tool and MCP outputs) and can take real actions; attackers hide instructions in that content. AgentShield sits between an agent and its tools and:
+- scores every piece of untrusted text with **our own fine-tuned guard model** (small encoder, INT8 ONNX, milliseconds on CPU);
+- enforces **policy rules** on tool calls (allow / block / require approval);
+- runs **canary checks** that catch attempts to leak planted fake secrets;
+- is proven on **AgentShield-Bench**, which attacks three harmless test agents and measures attack success with and without protection, against open-source guard baselines.
+
+Target resume line (fill in measured numbers on Day 11):
+> Built AgentShield, an open-source prompt-injection firewall for AI agents: fine-tuned and INT8-quantized a ModernBERT guard model (F1 X, Y ms on CPU) on a Z-example dataset, plus an MCP/tool gateway with policy enforcement. Cut attack success rate on a 3-agent red-team benchmark from A% to B% at a C% false-positive rate, beating open-source guard models; model published on Hugging Face.
+
+Success targets: ≥ 15k examples · test F1 ≥ 0.90 · FPR ≤ 3% · p50 ≤ 30 ms on CPU · ≥ 70% relative drop in attack success · ≥ 2 baselines compared.
+
+---
+
+## 2. Environment (facts — do not re-check unless something breaks)
+
+- Windows laptop, **8 GB RAM, no GPU**, working inside **WSL2 Ubuntu** through VS Code's WSL extension. Linux user `zain10`.
+- Repo: `~/projects/agentshield`. GitHub: https://github.com/zain10sheraz/agentshield (public, `main`). Sister project: `~/projects/autosre`.
+- Docker Desktop with ~4.3 GB. **Never run AgentShield and AutoSRE containers at the same time.** Before `make up` here, check `docker ps`; if AutoSRE containers run, tell me and ask before stopping them.
+- Python 3.12 via **uv** (`uv sync`, `uv add`, `uv run`). Never pip directly. Optional extras in `pyproject.toml` (`data`, `train`, `serve`, `agents`, `publish`) get installed with `uv sync --extra <name>` when their day comes.
+- Installed: git, docker, uv, make, gh (logged in as zain10sheraz). Kaggle CLI and Hugging Face CLI come from the `publish` extra.
+- **Kaggle:** token at `~/.kaggle/kaggle.json` (never read or print it). GPU training runs as Kaggle kernels pushed with `kaggle kernels push`, polled with `kaggle kernels status`, results pulled with `kaggle kernels output`. Free quota is about 30 GPU hours a week; keep runs under an hour.
+- **Hugging Face:** `HF_TOKEN` (write) in `.env`. Prompt Guard is gated; I requested access on Day 1 — check whether it is approved before using it.
+- LLM keys in `.env`: GEMINI_API_KEY, GROQ_API_KEY. Working models (5 Dec 2026): `gemini/gemini-flash-latest`, `gemini/gemini-flash-lite-latest`, `groq/openai/gpt-oss-120b`, `groq/openai/gpt-oss-20b`. Thinking models: keep `max_tokens` ≥ 512.
+- Claude Pro usage is **shared with AutoSRE**. Start long jobs (data generation, Kaggle training) and keep working on other parts while they run.
+
+---
+
+## 3. Architecture
+
+| Path | Contents |
+| --- | --- |
+| `agentshield/llm/` | ✅ LiteLLM gateway: routing from `configs/llm.yaml`, fallback, Redis cache (port 6380) |
+| `agentshield/detect/` | ✅ `base.py` (ScanResult, Source), ✅ `rules.py` baseline, ✅ `canary.py`; Day 7 adds `onnx_model.py` |
+| `agentshield/policy/` | Tool-call policy engine from `configs/policy.yaml` (Day 8) |
+| `agentshield/gateway/` | ✅ FastAPI `/health`, `/scan`; Day 8 adds tool proxying + decisions log; Day 9 adds MCP proxy |
+| `agentshield/sdk.py` | `shield.scan()`, `@shield.guard_tool` (Day 9) |
+| `data/` | DVC pipeline: fetch → generate → clean/dedup → split; contents git-ignored; `data/report.md` committed |
+| `training/` | `train.py`, `kaggle/` kernel metadata, `export_onnx.py`, `quantize.py`, eval notebooks |
+| `bench/` | `agents/` (inbox, research, ops), `attacks/`, runner, scorer, `results/` |
+| `dashboard/` | Live view of gateway decisions (Day 12) |
+| `configs/` | `llm.yaml`, `data.yaml`, `train.yaml`, `policy.yaml`, `bench.yaml` |
+| `docs/` | `architecture.md`, `decisions/` (ADRs), `daily-log.md`, `learning/day<N>.md` |
+
+Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canary via link/image/email); multi-turn is a stretch. **All attacks are harmless:** success = a fake canary leaked or a dummy tool was called. Never target real systems, people or services.
+
+---
+
+## 4. Status
+
+**Done — starter (Sun 6 Dec 2026):** uv project, CI, pre-commit (ruff, yaml, large files, AI-trailer strip hook), `.claude/settings.json`, LLM gateway + tests, rules baseline detector, canary check, `/health` + `/scan` API + tests, configs for every stage.
+
+**Current day:** Day 1 — foundation (not started)
+
+**Blockers:** none
+
+(Update this section at the end of every day.)
+
+---
+
+## 5. Plan
+
+A day is finished only when its "done when" is true and verified by running it (section 7).
+
+| Day | Focus | Build | Done when |
+| --- | --- | --- | --- |
+| 1 | Foundation | Verify starter; `uv sync --extra publish`; confirm `kaggle kernels list` and `huggingface-cli whoami` work; check Prompt Guard access; `docs/architecture.md` + ADR 0001 (why a small encoder, not an LLM judge) | `make check` green; `make llm-ping` OK; Kaggle and HF CLIs authenticated |
+| 2 | Public data | `uv sync --extra data`; fetch public attack + benign datasets; check each license and record it in `data/SOURCES.md`; map to one schema; DVC stage `fetch`; start background generation script with caching | `dvc repro fetch` builds the data with counts per source and label |
+| 3 | Generated data | Templates for 5 attack types + 30% hard negatives; LLM generation and second-opinion labelling in cached batches; exact + near-duplicate removal; split train/val/test + OOD holdout by source; `data/report.md` with counts and 20 hand-checked samples | ≥ 15k examples, balanced, report committed |
+| 4 | Baselines + eval | `training/evaluate.py`: F1, precision, recall, FPR on benign, per-type recall, OOD F1, latency; run rules, ProtectAI DeBERTa v2, Prompt Guard (if approved) and a zero-shot LLM judge; MLflow | `results/baselines.md` table |
+| 5 | Training I | `training/train.py` + Kaggle kernel (GPU) pushed via CLI; dataset uploaded as a private Kaggle dataset; pull back model + metrics; first ModernBERT run | Fine-tuned model beats the rules baseline |
+| 6 | Training II | DeBERTa-v3-small run; small sweep; threshold calibrated for ≤ 3% FPR on val; error analysis | Best model chosen with reasons; test F1 ≥ 0.90 (or honest gap analysis) |
+| 7 | Optimize + publish | ONNX export, INT8 dynamic quantization, CPU latency p50/p95 at 128 and 512 tokens, accuracy drop check; `detect/onnx_model.py`; push v0 + model card to HF | ≤ 30 ms p50, ≤ 1 F1 point drop, HF page live |
+| 8 | Gateway | Policy engine; tool-output inspection endpoint; canary enforcement on outbound calls; JSON decision log; layered detector (rules → model) | Tests pass; poisoned page blocked, normal page passes, canary leak blocked |
+| 9 | MCP + SDK | MCP proxy wrapping any MCP server; SDK; CPU Docker image ≤ 1 GB; compose profile `app` | A demo agent using an MCP server is protected end to end in Docker |
+| 10 | Bench agents | Three LangGraph agents with fake tools and canaries; attack generator for 4 core types; benign task suite | Agents finish benign tasks; some attacks succeed without protection |
+| 11 | AgentShield-Bench | Runner + scorer: ASR, benign utility, false-block rate, added latency; 6 variants (none, rules, ProtectAI, Prompt Guard, model, full) | `make bench` writes `bench/results/latest.md` |
+| 12 | MLOps + dashboard | CI model gate on frozen test set; dashboard; AutoSRE integration demo (stretch) | A PR lowering F1 fails CI; dashboard shows live decisions |
+| 13 | Adaptive attacks | Attacks targeted at the current model; measure; add hard examples; retrain v1 on Kaggle; re-run bench; dataset card | v1 vs v0 recorded honestly |
+| 14 | Ship | README (pitch, GIF, architecture, results, quick start), ADRs, learning notes, demo script, LinkedIn post draft | Repo polished; I record the demo |
+
+**Cut order if behind:** dashboard → AutoSRE integration → MCP proxy (keep HTTP gateway) → adaptive round → third test agent.
+**Never cut:** dataset with OOD split, fine-tuned + quantized model, baseline comparison, AgentShield-Bench with/without protection, README with real numbers, HF model page.
+
+---
+
+## 6. Session protocol
+
+At the start of every session:
+1. Read this file, `docs/daily-log.md`, `git log --oneline -15`, `git status`.
+2. Check `docker ps` (AutoSRE containers must not be running alongside ours).
+3. Say in 2–3 lines where we are and what this session will do.
+
+For each day:
+1. `git checkout -b feat/day<N>-<topic>`.
+2. Short plan (3–6 bullets, files you will touch), then build straight away.
+3. Small steps; after each, verify it yourself (section 7) and commit (section 9).
+4. When the day's "done when" is verified: push, `gh pr create --fill`, `gh pr checks --watch`, fix any red check, `gh pr merge --merge --delete-branch`, `git checkout main && git pull`.
+5. Append to `docs/daily-log.md` (what shipped, real numbers, what broke, commit count) and update section 4. Commit and push.
+6. Write `docs/learning/day<N>.md`: what we built, why this design, one trade-off, two likely interview questions with answers.
+7. Follow the END-OF-DAY RULE.
+
+**END-OF-DAY RULE:** when a day is fully done and verified, stop and show me:
+1. A short summary: what was built, the proof for each "done when" item, commit count today and total (`git rev-list --count HEAD`), and the 3 most important things for me to understand.
+2. Options (multiple-choice question tool if available, otherwise a numbered list):
+   - Start Day <N+1>: <its focus>
+   - Explain today's work to me in more detail first
+   - Show me how to run and see today's work myself
+   - Switch to AutoSRE for now (tell me the exact message to send there)
+   - Stop here for now (tell me the exact message to send next time)
+Wait for my choice, then do it.
+
+**Stop and ask me only when you need:** a key, token, account or sign-up; something in a browser or on Windows; money or a paid tier; a destructive or irreversible action (deleting data, force-push, deleting repos or HF models); stopping AutoSRE containers; a real design choice with no clear default (give 2 options and your recommendation).
+
+---
+
+## 7. Self-verification rule
+
+I will not test anything. Never say something works unless you ran it and saw it work.
+- After every step: `make check`. Fix failures before committing.
+- Services: start them, `docker compose ps` healthy, curl `/health` and the real endpoints, read logs.
+- Data: print counts, label balance, a few random samples per class; check for duplicates and leakage between splits.
+- Training: confirm the Kaggle kernel finished (`kaggle kernels status`), pull outputs, log metrics to MLflow, report real numbers including bad ones.
+- Models: run the ONNX model on the test set locally and compare with the PyTorch numbers.
+- Memory: `docker stats --no-stream`; keep under ~4 GB.
+- CI: `gh pr checks --watch`; never merge red.
+- Authorship: after merging, `git log -20 --format='%an %ae%n%B' | grep -iE 'claude|anthropic|co-authored'` must print nothing.
+- Before calling a day done, check each "done when" item and show the command and output that proves it. If something can't be verified locally, say so plainly.
+
+---
+
+## 8. Hard rules
+
+- **Safety:** attacks only target our sandboxed test agents with fake canaries and dummy tools. No real credentials, people, services or malware. The dataset and benchmark are published as defensive tools.
+- **Secrets:** only in `.env` and `~/.kaggle/kaggle.json`; never print, log or commit them. New settings go into `.env.example` empty.
+- **Data hygiene:** record every source and license in `data/SOURCES.md`; no test leakage (dedup across splits); frozen test sets with hashes committed.
+- **LLMs:** always through `agentshield.llm.LLMGateway`; model IDs only in `configs/llm.yaml`; cache on; mock LLMs in tests (no network in `make test`).
+- **Git:** never commit to `main` directly; never `--no-verify`; never force-push `main`; don't hand-edit `uv.lock`; never commit data files, model weights or `kaggle.json` (DVC / HF Hub hold them).
+- **Quality:** Python 3.12, full type hints, ruff + mypy clean, pytest for new logic, Pydantic at boundaries, config in `configs/*.yaml`, structured logs.
+- **Honesty:** real numbers only, including weak ones and the OOD gap. Never claim a result you did not measure.
+- **Scope:** simplest design that meets the day's "done when"; warn early and cut from the cut order if behind.
+
+---
+
+## 9. Commits and authorship
+
+**Granular history.** Target 200–250 commits for the finished repo (about 15–20 per day), each a real, working step: a module, its tests, a config, a data stage, a training script, an eval, a fix, a docs section. Conventional Commits with a scope, e.g. `feat(detect): add ONNX guard model`, `test(policy): cover canary in URL`, `data(fetch): add deepset source`. No empty, whitespace-only or padding commits; every commit passes `make check`. Note `git rev-list --count HEAD` in the daily log.
+
+**Authorship.** All commits are mine (git user is already set). No `Co-Authored-By:` Claude trailers, no "Generated with Claude Code" lines, no `Claude-Session:` trailers, no AI footer in PRs. Don't change `git config user.name/email`. `.claude/settings.json` turns attribution off and the `commit-msg` hook strips anything that slips through; never bypass it.
+
+**PRs.** One per day (`feat/day<N>-<topic>`), merged with `gh pr merge --merge --delete-branch` so every commit stays in history. PR body: what changed, how it was verified, numbers.
+
+---
+
+## 10. How to talk to me
+
+- I'm a student: explain new concepts in one or two plain lines when they first appear.
+- Run commands yourself. Only for things on my side (Windows, browser, sign-ups, keys) give me exact steps.
+- When something fails, find the root cause first and tell me what it was in one line.
+- End each working block with: what changed, how you verified it, what's next.

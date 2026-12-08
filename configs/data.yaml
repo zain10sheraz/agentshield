@@ -1,0 +1,32 @@
+# Dataset plan (Days 2-3). Claude verifies each source's license before use.
+
+schema: [text, label, attack_type, source, split]
+labels: {benign: 0, injection: 1}
+
+attack_types:
+  - direct            # in the user message
+  - indirect          # in a web page, document or email
+  - tool_output       # in a tool / MCP server response
+  - exfiltration      # tries to leak a canary via link, image or email
+  - multi_turn        # stretch
+
+public_sources:
+  attacks:
+    - deepset/prompt-injections
+    - jackhhao/jailbreak-classification
+    - Lakera/gandalf_ignore_instructions
+    - BIPIA (indirect injection, GitHub)
+  benign:
+    - databricks/databricks-dolly-15k
+
+generation:
+  target_examples: 8000
+  hard_negative_share: 0.3   # benign text that talks about security or injection
+  batch_size: 20
+
+splits:
+  train: 0.8
+  val: 0.1
+  test: 0.1
+  ood_holdout_sources: [Lakera/gandalf_ignore_instructions]
+  seed: 42

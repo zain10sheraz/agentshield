@@ -1,0 +1,25 @@
+# Fine-tuning plan (Days 5-7). Runs on Kaggle GPUs via the Kaggle CLI.
+
+base_models:
+  - answerdotai/ModernBERT-base
+  - microsoft/deberta-v3-small
+
+hyperparameters:
+  max_length: 512
+  learning_rate: 3.0e-5
+  epochs: 3
+  batch_size: 32
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  seed: 42
+
+threshold:
+  target_fpr: 0.03   # calibrated on the validation split
+
+export:
+  onnx_opset: 17
+  quantization: int8_dynamic
+
+targets:
+  f1: 0.90
+  p50_latency_ms_cpu: 30

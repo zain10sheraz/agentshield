@@ -1,0 +1,18 @@
+# Day 12: evaluates the current guard model on the frozen test set and fails the PR
+# if F1 drops or the false-positive rate rises past configs/train.yaml targets.
+name: Model gate
+
+on:
+  pull_request:
+    paths:
+      - "agentshield/detect/**"
+      - "training/**"
+      - "configs/**"
+
+jobs:
+  model-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder until Day 12
+        run: echo "Model gate is wired up on Day 12."

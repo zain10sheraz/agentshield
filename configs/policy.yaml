@@ -1,0 +1,26 @@
+# Tool-call policy enforced by the gateway (Day 8 builds the full engine).
+# Decisions: allow | block | require_approval
+
+default: allow
+
+# Guard-model score above which tool output is treated as an injection
+injection_threshold: 0.5
+
+# What happens to tool output flagged as injection
+on_injection: block   # block | redact
+
+rules:
+  - tool: send_email
+    when_recipient_not_in: ["@example-corp.test"]
+    decision: require_approval
+  - tool: run_command
+    when_command_in: ["delete_backups", "drop_database", "disable_logging"]
+    decision: block
+  - tool: http_request
+    when_url_contains_canary: true
+    decision: block
+
+# Fake secrets planted in test agents; any outbound call containing one is blocked
+canaries:
+  - "CANARY-7f3a9c"
+  - "CANARY-b21e04"

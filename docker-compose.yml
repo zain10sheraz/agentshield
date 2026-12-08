@@ -1,0 +1,21 @@
+# Profiles keep an 8 GB laptop alive. Never run alongside AutoSRE's containers.
+#   make up   -> core (redis for the LLM cache)
+# The gateway container joins on Day 9 (profile: app).
+
+name: agentshield
+
+services:
+  redis:
+    image: redis:7-alpine
+    profiles: ["core"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6380:6379"]   # 6380 so it never clashes with AutoSRE's Redis
+    volumes: [redisdata:/data]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  redisdata:
