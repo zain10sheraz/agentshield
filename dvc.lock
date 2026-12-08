@@ -5,8 +5,8 @@ stages:
     deps:
     - path: agentshield/data/fetch.py
       hash: md5
-      md5: 8cc59ce978f48879b6b5eae43fff2df8
-      size: 5839
+      md5: 787610e394c6b59630269032533295d5
+      size: 6479
     - path: agentshield/data/schema.py
       hash: md5
       md5: c02a8014e75e86601a5538e55b1716b2
@@ -21,7 +21,7 @@ stages:
           seed: 42
           max_chars: 4000
           out: data/public.parquet
-          report: data/report.md
+          report: data/report_public.md
         public_sources:
           deepset:
             cap: 100000
@@ -48,3 +48,104 @@ stages:
       hash: md5
       md5: a1ec1820560cbe866fb4b71ef3ea51d6
       size: 10210551
+  generate:
+    cmd: uv run python -m agentshield.data.run_generate
+    deps:
+    - path: agentshield/data/generate.py
+      hash: md5
+      md5: 5041ed12b0daf0e176b54ac62d061c16
+      size: 2790
+    - path: agentshield/data/scenarios.py
+      hash: md5
+      md5: a015223d05c9120700deffc7036eb898
+      size: 4279
+    params:
+      configs/data.yaml:
+        build.generate_seeds: 3
+    outs:
+    - path: data/generated/raw.jsonl
+      hash: md5
+      md5: edb84b8d65623b93310f3da9f932905b
+      size: 288310
+  label:
+    cmd: uv run python -m agentshield.data.run_label
+    deps:
+    - path: agentshield/data/label.py
+      hash: md5
+      md5: 219a12ee693a30e3b68b824bf0fff608
+      size: 2965
+    - path: data/generated/raw.jsonl
+      hash: md5
+      md5: edb84b8d65623b93310f3da9f932905b
+      size: 288310
+    - path: data/public.parquet
+      hash: md5
+      md5: a1ec1820560cbe866fb4b71ef3ea51d6
+      size: 10210551
+    params:
+      configs/data.yaml:
+        build.label_max_calls: 120
+    outs:
+    - path: data/generated/labels.jsonl
+      hash: md5
+      md5: 81c0a335b433e6f20a188526ee593c36
+      size: 39578
+  build:
+    cmd: uv run python -m agentshield.data.build
+    deps:
+    - path: agentshield/data/build.py
+      hash: md5
+      md5: bb03f66255148e48fa6cd60d73e0bb05
+      size: 7085
+    - path: agentshield/data/dedup.py
+      hash: md5
+      md5: ae0a84c1e1dad3e6d4899a57111ce33d
+      size: 5720
+    - path: agentshield/data/templates.py
+      hash: md5
+      md5: bdd5e9368b9a38e404413201fb2f9304
+      size: 14934
+    - path: data/generated/labels.jsonl
+      hash: md5
+      md5: 81c0a335b433e6f20a188526ee593c36
+      size: 39578
+    - path: data/generated/raw.jsonl
+      hash: md5
+      md5: edb84b8d65623b93310f3da9f932905b
+      size: 288310
+    - path: data/public.parquet
+      hash: md5
+      md5: a1ec1820560cbe866fb4b71ef3ea51d6
+      size: 10210551
+    params:
+      configs/data.yaml:
+        build:
+          seed: 42
+          templates_per_type: 2500
+          templates_benign: 14000
+          hard_negative_share: 0.3
+          label_max_calls: 120
+          generate_seeds: 3
+          noisy_sources:
+          - promptshield
+          - neuralchemy
+          out: data/dataset.parquet
+          report: data/report.md
+        splits:
+          train: 0.8
+          val: 0.1
+          test: 0.1
+          ood_holdout_sources:
+          - lakera_gandalf
+          - deepset
+          - jackhhao_jailbreak
+          seed: 42
+    outs:
+    - path: data/build_stats.json
+      hash: md5
+      md5: 9295aacb5313022715d3b322a3139ea9
+      size: 478
+    - path: data/dataset.parquet
+      hash: md5
+      md5: 70cb3d2cd15ed8b8d77b3e5b7b7c0be5
+      size: 11735058
