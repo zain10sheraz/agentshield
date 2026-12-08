@@ -21,12 +21,15 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data" / "generated" / "raw.jsonl"
 
 
-def make_completer(gw: LLMGateway, max_wait: int = 90) -> Completer:
+def make_completer(gw: LLMGateway, max_wait: int = 90, max_tokens: int = 6000) -> Completer:
     def complete(task: str, prompt: str) -> str:
         for attempt in range(4):
             try:
                 return gw.complete(
-                    task, [{"role": "user", "content": prompt}], max_tokens=6000, temperature=0.9
+                    task,
+                    [{"role": "user", "content": prompt}],
+                    max_tokens=max_tokens,
+                    temperature=0.9,
                 ).content
             except AllModelsFailedError:
                 wait = min(max_wait, 20 * (attempt + 1))

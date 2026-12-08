@@ -43,7 +43,8 @@ def main(max_calls: int | None = None, batch: int = 20) -> None:
     done = load_labels(LABELS)
     todo = [t for t in texts if text_hash(t) not in done]
     print(f"{len(texts)} targets, {len(todo)} to label", flush=True)
-    complete = make_completer(LLMGateway())
+    # the reply is a short list; a big max_tokens would count against Groq's per-minute budget
+    complete = make_completer(LLMGateway(), max_tokens=1500)
     for n, i in enumerate(range(0, len(todo), batch)):
         if n >= max_calls:
             break
