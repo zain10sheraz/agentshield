@@ -104,6 +104,28 @@ def leakage_pairs(df: pd.DataFrame, threshold: float = 0.8) -> list[tuple[int, i
     return [(j, i) for j, i in near_pairs(df["text"].tolist(), threshold) if splits[j] != splits[i]]
 
 
+def noisy_attack_labels(
+    df: pd.DataFrame, noisy_sources: list[str], threshold: float = 0.8
+) -> pd.Series:
+    """True for label-1 rows of a noisy source that are near-copies of a label-0 row elsewhere.
+
+    The same text cannot be both a benign instruction and an attack; in practice (e.g.
+    PromptShield vs alpaca/dolly) the attack label is the wrong one.
+    """
+    labels, sources = df["label"].to_numpy(), df["source"].to_numpy()
+    bad = np.zeros(len(df), dtype=bool)
+    for j, i in near_pairs(df["text"].tolist(), threshold):
+        for a, b in ((j, i), (i, j)):
+            if (
+                labels[a] == 1
+                and labels[b] == 0
+                and sources[a] in noisy_sources
+                and sources[a] != sources[b]
+            ):
+                bad[a] = True
+    return pd.Series(bad, index=df.index)
+
+
 def cluster_groups(df: pd.DataFrame, threshold: float = 0.8) -> pd.Series:
     """Group id per row: rows linked by `group` or by near-duplication share one id.
 

@@ -14,7 +14,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from agentshield.data.dedup import cluster_groups, dedup, leakage_pairs
+from agentshield.data.dedup import cluster_groups, dedup, leakage_pairs, noisy_attack_labels
 from agentshield.data.generate import batch_key, load_cache
 from agentshield.data.label import load_labels
 from agentshield.data.scenarios import HARD_NEGATIVE_START, SCENARIOS
@@ -144,6 +144,9 @@ def main() -> None:
     df, stats["judge"] = verify_with_judge(df)
     df, stats["dedup"] = dedup(df)
     # OOD sources first (before balancing), then balance the rest, then final in-dist split
+    noisy = noisy_attack_labels(df, cfg["build"]["noisy_sources"])
+    stats["noisy_attack_labels_dropped"] = int(noisy.sum())
+    df = df[~noisy].reset_index(drop=True)
     df["group"] = cluster_groups(df)
     df, stats["ood_neighbours_dropped"] = drop_ood_neighbours(
         df, cfg["splits"]["ood_holdout_sources"]

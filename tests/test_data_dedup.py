@@ -58,3 +58,17 @@ def test_cluster_groups_links_near_copies_and_shared_groups() -> None:
     )
     g = cluster_groups(df)
     assert g[0] == g[1] and g[2] == g[3] and g[0] != g[2]
+
+
+def test_noisy_attack_labels_flags_attack_copy_of_benign_row() -> None:
+    from agentshield.data.dedup import noisy_attack_labels
+
+    base = " ".join(f"w{i}" for i in range(40))
+    df = pd.DataFrame(
+        {
+            "text": [base, base + " x", "an actual attack text here"],
+            "label": [0, 1, 1],
+            "source": ["alpaca", "promptshield", "promptshield"],
+        }
+    )
+    assert list(noisy_attack_labels(df, ["promptshield"])) == [False, True, False]
