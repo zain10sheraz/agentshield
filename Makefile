@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help install up down serve llm-ping test lint typecheck check data train eval bench clean
+.PHONY: help install up down serve llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -40,8 +40,11 @@ data: ## Build the dataset with DVC  (Days 2-3)
 train: ## Launch training on Kaggle  (Day 5)
 	@echo "Kaggle training arrives on Day 5"
 
-eval: ## Evaluate detectors on the frozen test set  (Day 4)
-	@echo "Evaluation harness arrives on Day 4"
+eval-baselines: ## Run every baseline on the frozen test + OOD sets, rebuild results/baselines.md
+	MLFLOW_DISABLE_AGENT_HINT=1 uv run python training/evaluate.py rules protectai promptguard llm_judge
+
+eval: ## Rebuild results/baselines.md from saved metrics (no model runs)
+	uv run python training/evaluate.py --report
 
 bench: ## Run AgentShield-Bench  (Day 11)
 	@echo "Benchmark arrives on Day 11"
