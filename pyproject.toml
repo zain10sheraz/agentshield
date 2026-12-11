@@ -19,7 +19,13 @@ dependencies = [
 [project.optional-dependencies]
 # Added as the build progresses
 data = ["datasets>=3.0", "pandas>=2.2", "dvc>=3.50", "rapidfuzz>=3.9"]
-train = ["torch>=2.4", "transformers>=4.48", "scikit-learn>=1.5", "mlflow>=2.16"]
+train = [
+    "torch>=2.4",
+    "transformers>=4.48",
+    "scikit-learn>=1.5",
+    "mlflow>=2.16",
+    "accelerate>=0.26",
+]
 serve = ["onnxruntime>=1.19", "optimum[onnxruntime]>=1.22", "tokenizers>=0.20"]
 agents = ["langgraph>=0.2", "mcp>=1.0"]
 publish = ["huggingface-hub>=0.25", "kaggle>=1.6"]
