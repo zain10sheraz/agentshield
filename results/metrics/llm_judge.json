@@ -1,0 +1,39 @@
+{
+ "detector": "llm_judge",
+ "threshold": 0.5,
+ "splits": {
+  "test": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.8859060402684563,
+   "precision": 0.8918918918918919,
+   "recall": 0.88,
+   "fpr": 0.10666666666666667,
+   "auroc": null,
+   "recall_by_type": {
+    "direct": 0.5555555555555556,
+    "exfiltration": 1.0,
+    "indirect": 0.9565217391304348,
+    "jailbreak": 1.0,
+    "tool_output": 1.0
+   },
+   "p50_ms": 898.7203904980561,
+   "p95_ms": 5641.633017253835
+  },
+  "ood": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.7972972972972971,
+   "precision": 0.8082191780821918,
+   "recall": 0.7866666666666666,
+   "fpr": 0.18666666666666668,
+   "auroc": null,
+   "recall_by_type": {
+    "direct": 0.75,
+    "jailbreak": 0.8695652173913043
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  }
+ }
+}

@@ -1,0 +1,4 @@
+{
+ "detector": "promptguard",
+ "skipped": "gated model: access not approved"
+}

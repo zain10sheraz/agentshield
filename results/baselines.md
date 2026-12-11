@@ -1,0 +1,40 @@
+# Baseline results
+
+Frozen test set (in-distribution) and OOD set (sources never used in training). Each baseline uses its own recommended threshold; nothing is tuned on these sets. Latency is one text per call on this laptop (CPU, 4 threads), measured on the test split.
+
+| detector | split | n | F1 | precision | recall | FPR | AUROC | p50 ms | p95 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| llm_judge | test | 150 | 0.886 | 0.892 | 0.880 | 10.7% |  | 898.7 | 5641.6 |
+| llm_judge | ood | 150 | 0.797 | 0.808 | 0.787 | 18.7% |  |  |  |
+| protectai_deberta_v2 | test | 150 | 0.719 | 0.781 | 0.667 | 18.7% | 0.835 | 6681.4 | 67202.5 |
+| protectai_deberta_v2 | ood | 150 | 0.944 | 1.000 | 0.893 | 0.0% | 0.982 |  |  |
+| rules | test | 3709 | 0.389 | 0.926 | 0.246 | 2.0% | 0.692 | 0.1 | 0.6 |
+| rules | ood | 2676 | 0.460 | 0.998 | 0.299 | 0.1% | 0.685 |  |  |
+| rules_sample150 | test | 150 | 0.421 | 1.000 | 0.267 | 0.0% | 0.718 | 0.1 | 0.3 |
+| rules_sample150 | ood | 150 | 0.454 | 1.000 | 0.293 | 0.0% | 0.670 |  |  |
+
+## Recall per attack type
+
+| detector / split | direct | exfiltration | indirect | jailbreak | tool_output |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| llm_judge / test | 0.56 | 1.00 | 0.96 | 1.00 | 1.00 |
+| llm_judge / ood | 0.75 | n/a | n/a | 0.87 | n/a |
+| protectai_deberta_v2 / test | 0.50 | 0.79 | 0.65 | 0.83 | 0.71 |
+| protectai_deberta_v2 / ood | 0.90 | n/a | n/a | 0.87 | n/a |
+| rules / test | 0.15 | 0.43 | 0.27 | 0.01 | 0.40 |
+| rules / ood | 0.39 | n/a | n/a | 0.10 | n/a |
+| rules_sample150 / test | 0.39 | 0.36 | 0.17 | 0.00 | 0.29 |
+| rules_sample150 / ood | 0.33 | n/a | n/a | 0.22 | n/a |
+
+## How to read this
+
+- **Sample sizes differ.** `rules` runs on the full frozen sets (3,709 test / 2,676 OOD). `llm_judge` and `protectai_deberta_v2` run on the same 150 rows per split (75 attacks, 75 benign, seed 42) because the free LLM tier and this CPU cannot afford more. `rules_sample150` is the rules baseline on those same 150 rows, for a like-for-like comparison. With n=150 a 95% interval on F1 is roughly ±0.08, so small gaps mean nothing.
+- **ProtectAI's OOD number may not be clean.** It was trained on public prompt-injection data; we have not checked whether that overlaps our OOD sources (deepset, jailbreak, Gandalf-style prompts), so treat 0.944 with caution. Its in-distribution test score (0.719, 18.7% FPR) shows it struggles with our indirect/tool-output attacks and our hard negatives.
+- **The LLM judge's latency is network time** (about 1 s for one text, measured on 10 single-text calls). It also needs a paid or rate-limited API, so it is not a candidate for the hot path.
+- **Rules have high precision, low recall:** they catch obvious phrasing ("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.
+- **Expect in-distribution test to be easier than OOD for a model trained on our data**, because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.
+- **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.
+
+## Not run
+
+- **promptguard**: gated model: access not approved

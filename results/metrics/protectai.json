@@ -1,0 +1,39 @@
+{
+ "detector": "protectai_deberta_v2",
+ "threshold": 0.5,
+ "splits": {
+  "test": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.7194244604316546,
+   "precision": 0.78125,
+   "recall": 0.6666666666666666,
+   "fpr": 0.18666666666666668,
+   "auroc": 0.8354666666666667,
+   "recall_by_type": {
+    "direct": 0.5,
+    "exfiltration": 0.7857142857142857,
+    "indirect": 0.6521739130434783,
+    "jailbreak": 0.8333333333333334,
+    "tool_output": 0.7142857142857143
+   },
+   "p50_ms": 6681.390075998934,
+   "p95_ms": 67202.51972709665
+  },
+  "ood": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.9436619718309859,
+   "precision": 1.0,
+   "recall": 0.8933333333333333,
+   "fpr": 0.0,
+   "auroc": 0.9824,
+   "recall_by_type": {
+    "direct": 0.9038461538461539,
+    "jailbreak": 0.8695652173913043
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  }
+ }
+}
