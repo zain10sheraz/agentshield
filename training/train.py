@@ -52,6 +52,16 @@ def encode(tok, texts: list[str], max_len: int, head: int) -> list[list[int]]:  
     return out
 
 
+def resolve_run(cfg: dict, name: str | None = None) -> tuple[dict, dict]:  # type: ignore[type-arg]
+    """(run, hyperparameters) for a named run: the defaults plus that run's own overrides."""
+    name = name or cfg["default_run"]
+    if name not in cfg["runs"]:
+        raise SystemExit(f"unknown run {name!r}; choose from {sorted(cfg['runs'])}")
+    spec = cfg["runs"][name]
+    run = {"name": name, "model": spec["model"]}
+    return run, {**cfg["hyperparameters"], **spec.get("hyperparameters", {})}
+
+
 def length_grouped_order(lengths: list[int], batch: int, seed: int, epoch: int) -> list[int]:
     """Shuffled indices where neighbouring items have similar length. Shuffle, cut into chunks of
     50 batches, sort each chunk longest-first: batches then need little padding but each epoch
@@ -74,17 +84,27 @@ def ensure_transformers(minimum: str = "4.48.0") -> None:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers"])
 
 
+def ensure_sentencepiece() -> None:
+    """DeBERTa-v3's tokenizer is a sentencepiece model; without the library transformers v5 fails
+    trying to read it as tiktoken. Kaggle images may not ship it."""
+    try:
+        import sentencepiece  # noqa: F401
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "sentencepiece"])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/train.yaml")
     ap.add_argument("--data", default="data/dataset.parquet")
     ap.add_argument("--out", default="data/runs/local")
     ap.add_argument("--smoke", action="store_true", help="tiny CPU run to test the code path")
-    ap.add_argument("--model", help="override run.model (smoke tests use a tiny model)")
+    ap.add_argument("--run", help="name of a run in the config (default: default_run)")
+    ap.add_argument("--model", help="override the run's model (smoke tests use a tiny model)")
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
-    hp, run = cfg["hyperparameters"], dict(cfg["run"])
+    run, hp = resolve_run(cfg, args.run)
     if args.model:
         run["model"] = args.model
     out = Path(args.out)
@@ -102,6 +122,7 @@ def main() -> None:
     )
 
     ensure_transformers()
+    ensure_sentencepiece()
     set_seed(hp["seed"])
     df = pd.read_parquet(args.data)
     max_len = hp["max_length"]

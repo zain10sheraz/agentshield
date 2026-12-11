@@ -4,10 +4,21 @@ base_models:
   - answerdotai/ModernBERT-base
   - microsoft/deberta-v3-small
 
-# Which run train.py performs (the Kaggle kernel reads this file from the dataset).
-run:
-  name: modernbert_v0
-  model: answerdotai/ModernBERT-base
+# Named runs. Each Kaggle kernel trains one (`kaggle_run.py push <name>`); `hyperparameters` below
+# are the defaults and a run may override any of them.
+default_run: modernbert_v0
+runs:
+  modernbert_v0:
+    model: answerdotai/ModernBERT-base
+  modernbert_v0_seed7:        # same recipe, other seed: how much is run-to-run noise?
+    model: answerdotai/ModernBERT-base
+    hyperparameters: {seed: 7}
+  modernbert_e2_lr2e5:        # val loss rose in epoch 3: less training, lower learning rate
+    model: answerdotai/ModernBERT-base
+    hyperparameters: {learning_rate: 2.0e-5, epochs: 2}
+  deberta_v3_small:           # the smaller, faster candidate
+    model: microsoft/deberta-v3-small
+    hyperparameters: {learning_rate: 5.0e-5}
 
 hyperparameters:
   max_length: 512

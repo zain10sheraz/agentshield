@@ -53,3 +53,21 @@ def test_length_grouping_is_a_permutation_with_similar_lengths_per_batch() -> No
     ]
     assert sum(spread) / len(spread) < 40  # a random batch of 8 would span ~350
     assert order != train.length_grouped_order(lengths, batch=8, seed=1, epoch=2)  # reshuffled
+
+
+def test_resolve_run_applies_overrides_and_defaults() -> None:
+    cfg = {
+        "default_run": "a",
+        "hyperparameters": {"learning_rate": 3e-5, "epochs": 3},
+        "runs": {"a": {"model": "m1"}, "b": {"model": "m2", "hyperparameters": {"epochs": 2}}},
+    }
+    assert train.resolve_run(cfg) == ({"name": "a", "model": "m1"}, cfg["hyperparameters"])
+    run, hp = train.resolve_run(cfg, "b")
+    assert run == {"name": "b", "model": "m2"} and hp == {"learning_rate": 3e-5, "epochs": 2}
+
+
+def test_resolve_run_rejects_unknown_names() -> None:
+    import pytest
+
+    with pytest.raises(SystemExit):
+        train.resolve_run({"default_run": "a", "hyperparameters": {}, "runs": {"a": {}}}, "zzz")
