@@ -40,3 +40,14 @@ One entry per evening: what shipped, real numbers, what broke, commit count, wha
 - **What broke:** (1) first split leaked 33 near-duplicate pairs across splits, fixed by splitting on duplicate clusters; (2) the judge truncated long texts so the payload at the end was invisible, fixed with head+tail clipping; (3) Groq rate limits, fixed by lowering `max_tokens` and resuming from the JSONL caches; (4) first template run collapsed to 6 distinct jailbreaks after dedup, fixed with combinatorial templates.
 - Redis was not started (AutoSRE containers are running); LLM batches are cached in JSONL instead.
 - Commits today: 21 on the Day 3 branch. Next: Day 4 — baselines and the evaluation harness.
+
+## Day 4 — Wed 9 to Fri 11 Dec 2026 (ran long: machine memory, slow downloads)
+- **Shipped:** `agentshield/eval/metrics.py` (F1, precision, recall, FPR, AUROC, per-type recall, latency), `agentshield/eval/baselines.py` (rules, Hugging Face classifier, zero-shot LLM judge), `training/evaluate.py` (refuses to run if the frozen test/OOD hashes changed, caches predictions, logs to MLflow, writes `results/baselines.md`), `make eval-baselines`.
+- **Real numbers** (`results/baselines.md`):
+  - Rules, full sets: test F1 0.389 (precision 0.93, recall 0.25), OOD F1 0.460.
+  - ProtectAI DeBERTa v2, 150-row samples: test F1 0.719 with 18.7% FPR; OOD F1 0.944 with 0% FPR (may be inflated: it was trained on public injection data we did not check for overlap).
+  - Zero-shot LLM judge (Groq), same 150 rows: test F1 0.886 with 10.7% FPR; OOD F1 0.797 with 18.7% FPR; about 1 s per text.
+  - Prompt Guard 2: not run, gated and access not approved.
+- **Honest limits:** the expensive baselines use 150 rows per split (about ±0.08 on F1) because Groq's free tier and this CPU cannot afford more. All three baselines miss our >3% FPR target by a wide margin except rules, which miss on recall. The model we train on Day 5 has to beat F1 0.46 (rules) clearly and approach 0.90 at FPR ≤ 3%.
+- **What broke:** (1) CUDA torch wheels (several GB) downloaded at ~150 KB/s, so I switched to the CPU-only torch index; (2) the 738 MB ProtectAI weights downloaded at ~150 KB/s on one connection, fixed with a 16-connection ranged download; (3) full-set DeBERTa scoring thrashed an 8 GB machine that was also running AutoSRE tests, so the baselines use 150-row samples; (4) Groq's daily token cap stalled the judge and a malformed reply counted 10 texts as attacks, fixed by adding `gpt-oss-20b` to the judge route and re-judging those texts; (5) mypy flagged an untyped transformers call.
+- Commits on the Day 4 branch: 14. Next: Day 5 — training on Kaggle.
