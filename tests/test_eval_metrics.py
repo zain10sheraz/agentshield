@@ -41,5 +41,8 @@ def test_threshold_for_fpr() -> None:
     y = [0] * 100 + [1] * 10
     s = list(np.linspace(0, 0.99, 100)) + [1.0] * 10
     t = threshold_for_fpr(y, s, 0.03)
-    fpr = sum(1 for yi, si in zip(y, s, strict=True) if yi == 0 and si > t) / 100
+    fpr = sum(1 for yi, si in zip(y, s, strict=True) if yi == 0 and si >= t) / 100
     assert fpr <= 0.03
+    # and it is the smallest such threshold: lowering it to the next benign score breaks the target
+    lower = sorted(si for yi, si in zip(y, s, strict=True) if yi == 0)[-4]
+    assert sum(1 for yi, si in zip(y, s, strict=True) if yi == 0 and si >= lower) / 100 > 0.03
