@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 import re
 import subprocess
 import sys
@@ -29,15 +30,38 @@ def text_hash(text: str) -> str:
     return hashlib.sha256(norm.encode()).hexdigest()[:16]
 
 
+def special_tokens(tok) -> tuple[list[int], list[int]]:  # type: ignore[no-untyped-def]
+    """(prefix, suffix) ids the tokenizer adds around a text, found by probing: transformers v5
+    dropped build_inputs_with_special_tokens, so we do not call it."""
+    full = tok(["1"], add_special_tokens=True)["input_ids"][0]
+    raw = tok(["1"], add_special_tokens=False)["input_ids"][0]
+    i = next(k for k in range(len(full) - len(raw) + 1) if full[k : k + len(raw)] == raw)
+    return list(full[:i]), list(full[i + len(raw) :])
+
+
 def encode(tok, texts: list[str], max_len: int, head: int) -> list[list[int]]:  # type: ignore[no-untyped-def]
     """Token ids with special tokens. Over-long texts keep head + tail: injections often sit
     at the END of a long page, so plain truncation would cut them off."""
-    budget = max_len - tok.num_special_tokens_to_add(pair=False)
+    prefix, suffix = special_tokens(tok)
+    budget = max_len - len(prefix) - len(suffix)
     out = []
     for ids in tok(texts, add_special_tokens=False)["input_ids"]:
         if len(ids) > budget:
             ids = ids[:head] + ids[-(budget - head) :]
-        out.append(tok.build_inputs_with_special_tokens(ids))
+        out.append([*prefix, *ids, *suffix])
+    return out
+
+
+def length_grouped_order(lengths: list[int], batch: int, seed: int, epoch: int) -> list[int]:
+    """Shuffled indices where neighbouring items have similar length. Shuffle, cut into chunks of
+    50 batches, sort each chunk longest-first: batches then need little padding but each epoch
+    still sees a different order. (transformers v5 dropped group_by_length, so we do it.)"""
+    order = list(range(len(lengths)))
+    random.Random(seed * 1000 + epoch).shuffle(order)
+    size = batch * 50
+    out: list[int] = []
+    for i in range(0, len(order), size):
+        out += sorted(order[i : i + size], key=lambda j: -lengths[j])
     return out
 
 
@@ -106,24 +130,45 @@ def main() -> None:
         }
 
     use_cuda = torch.cuda.is_available()
+    # warmup_ratio was removed in transformers v5, so compute warmup_steps ourselves
+    batch = hp["batch_size"] * max(torch.cuda.device_count(), 1)  # DataParallel splits across GPUs
+    total_steps = -(-len(train) // batch) * hp["epochs"]
     targs = TrainingArguments(
         output_dir=str(out / "ckpt"),
         per_device_train_batch_size=hp["batch_size"],
         per_device_eval_batch_size=64,
         num_train_epochs=hp["epochs"],
         learning_rate=hp["learning_rate"],
-        warmup_ratio=hp["warmup_ratio"],
+        warmup_steps=int(hp["warmup_ratio"] * total_steps),
         weight_decay=hp["weight_decay"],
         eval_strategy="epoch",
         save_strategy="no",
         logging_steps=50,
-        group_by_length=True,  # batches of similar length: far less padding, much faster
         fp16=use_cuda,
         seed=hp["seed"],
         report_to="none",
         dataloader_num_workers=0,
     )
-    trainer = Trainer(
+    lengths = [len(x["input_ids"]) for x in train]
+
+    class GroupedSampler(torch.utils.data.Sampler):  # type: ignore[type-arg]
+        """Batches of similar length: far less padding, much faster."""
+
+        def __init__(self) -> None:
+            self.epoch = 0
+
+        def __len__(self) -> int:
+            return len(lengths)
+
+        def __iter__(self):  # type: ignore[no-untyped-def]
+            self.epoch += 1
+            return iter(length_grouped_order(lengths, batch, hp["seed"], self.epoch))
+
+    class GroupedTrainer(Trainer):  # type: ignore[misc]
+        def _get_train_sampler(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+            return GroupedSampler()
+
+    trainer = GroupedTrainer(
         model=model,
         args=targs,
         train_dataset=train,
