@@ -41,7 +41,7 @@ train: ## Launch training on Kaggle  (Day 5)
 	@echo "Kaggle training arrives on Day 5"
 
 eval-baselines: ## Run every baseline on the frozen test + OOD sets, rebuild results/baselines.md
-	MLFLOW_DISABLE_AGENT_HINT=1 uv run python training/evaluate.py rules protectai promptguard llm_judge
+	MLFLOW_DISABLE_AGENT_HINT=1 uv run python training/evaluate.py rules rules_sample protectai promptguard llm_judge
 
 eval: ## Rebuild results/baselines.md from saved metrics (no model runs)
 	uv run python training/evaluate.py --report
