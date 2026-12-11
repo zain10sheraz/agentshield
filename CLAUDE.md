@@ -69,7 +69,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — Day 4 (Wed 9 to Fri 11 Dec 2026):** evaluation harness (`agentshield/eval/`, `training/evaluate.py`, `make eval-baselines`) and `results/baselines.md`. Baselines: rules (full sets) test F1 0.389 / OOD 0.460; ProtectAI DeBERTa v2 (150-row samples) test F1 0.719 with 18.7% FPR / OOD 0.944 (possibly inflated, training overlap unchecked); zero-shot LLM judge (same rows) test 0.886 with 10.7% FPR / OOD 0.797 with 18.7% FPR. Prompt Guard 2 not run (gated, access not approved). Local torch is CPU-only (`[tool.uv.sources]`). Machine tips: scripts that must survive a restart run with `setsid nohup`; `pkill -f` patterns can match your own shell (use PIDs); uv/HF downloads can crawl, parallel ranged download fixed it.
 
-**Current day:** Day 5 — training I (not started). Needs: `training/train.py`, Kaggle kernel + private Kaggle dataset from `data/dataset.parquet`, ModernBERT-base first run. Target to beat: rules F1 0.389 (test) / 0.460 (OOD); goal F1 >= 0.90, FPR <= 3%.
+**Done — Day 5 (Fri 11 Dec 2026):** `training/train.py` + Kaggle workflow (`training/kaggle_run.py`); first ModernBERT-base fine-tune on 2 T4s (35 min). Frozen test F1 0.986 (FPR 1.4%), OOD F1 0.839 (FPR 18.7%, jailbreak recall 0.61); rules baseline was 0.389 / 0.460, so the "beats rules" check is met, but OOD misses the F1 >= 0.90 and FPR <= 3% targets. ProtectAI scored 0.944 on a 150-row OOD sample. Threshold 0.5 is uncalibrated. Lessons: Kaggle needs phone verification for GPU/internet; Kaggle ships transformers v5 (no `warmup_ratio`, `group_by_length`, `build_inputs_with_special_tokens`); T4 needs batch 16 per GPU at 512 tokens. Fine-tuned fp16 weights are in `data/runs/modernbert_v0/model` (git-ignored) for Day 7.
+
+**Current day:** Day 6 — training II (not started). Needs: DeBERTa-v3-small run, a small sweep, threshold calibrated on val for FPR <= 3%, error analysis of the OOD gap (jailbreak recall, false positives), pick the best model.
 
 **Blockers:** none
 
