@@ -28,7 +28,13 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(ROOT / ".env")
 
 from agentshield.data.schema import text_hash  # noqa: E402
-from agentshield.eval.baselines import Baseline, LLMJudge, RulesBaseline, time_single  # noqa: E402
+from agentshield.eval.baselines import (  # noqa: E402
+    Baseline,
+    LLMJudge,
+    Precomputed,
+    RulesBaseline,
+    time_single,
+)
 from agentshield.eval.metrics import Metrics, compute  # noqa: E402
 
 DATA = ROOT / "data" / "dataset.parquet"
@@ -56,6 +62,12 @@ def load_frozen(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def make_baseline(name: str) -> Baseline | None:
+    if name.startswith("trained_"):
+        # scores produced by training/train.py on Kaggle: "<run>" = full sets, "<run>@sample"
+        # = the same 150-row samples the slow baselines use (like-for-like comparison)
+        run = name.removesuffix("@sample")
+        label = run + ("_sample150" if name.endswith("@sample") else "")
+        return Precomputed(label, run)
     if name == "rules":
         return RulesBaseline()
     if name == "rules_sample":  # rules on the same 150-row samples the expensive baselines use
@@ -96,9 +108,10 @@ def make_baseline(name: str) -> Baseline | None:
 
 def sample_split(df: pd.DataFrame, split: str, name: str) -> pd.DataFrame:
     part = df[df.split == split]
-    if name not in SAMPLE or len(part) <= SAMPLE[name]:
+    size = 150 if name.endswith("@sample") else SAMPLE.get(name)
+    if size is None or len(part) <= size:
         return part
-    half = SAMPLE[name] // 2
+    half = size // 2
     return pd.concat(
         [g.sample(min(half, len(g)), random_state=42) for _, g in part.groupby("label")]
     )
@@ -106,7 +119,7 @@ def sample_split(df: pd.DataFrame, split: str, name: str) -> pd.DataFrame:
 
 def predict_cached(det: Baseline, part: pd.DataFrame, split: str) -> list[float]:
     PREDS.mkdir(parents=True, exist_ok=True)
-    path = PREDS / f"{det.name}_{split}.parquet"
+    path = PREDS / f"{getattr(det, 'cache_name', det.name)}_{split}.parquet"
     hashes = part["text"].map(text_hash).tolist()
     cached: dict[str, float] = {}
     if path.exists():

@@ -35,6 +35,22 @@ class RulesBaseline:
         return [self._d.scan(t, Source.TOOL_OUTPUT).score for t in texts]
 
 
+class Precomputed:
+    """Scores computed elsewhere (e.g. a Kaggle GPU), stored as data/preds/<cache_name>_*.parquet.
+
+    The harness finds every score in its prediction cache, so `predict` is never called.
+    `name` is the label shown in the results table, `cache_name` the file prefix.
+    """
+
+    threshold = 0.5
+
+    def __init__(self, name: str, cache_name: str) -> None:
+        self.name, self.cache_name = name, cache_name
+
+    def predict(self, texts: Sequence[str]) -> list[float]:
+        raise RuntimeError(f"{self.cache_name}: missing precomputed scores for {len(texts)} texts")
+
+
 class HFClassifier:
     """A Hugging Face sequence-classification guard (e.g. ProtectAI DeBERTa v2, Prompt Guard 2)."""
 
