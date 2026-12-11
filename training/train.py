@@ -133,7 +133,11 @@ def main() -> None:
     print(f"device={'cuda' if torch.cuda.is_available() else 'cpu'}  rows={len(df)}", flush=True)
 
     tok = AutoTokenizer.from_pretrained(run["model"])
-    model = AutoModelForSequenceClassification.from_pretrained(run["model"], num_labels=2)
+    # fp32 master weights: transformers v5 would otherwise keep a checkpoint's fp16 dtype, and
+    # mixed-precision training cannot unscale fp16 gradients
+    model = AutoModelForSequenceClassification.from_pretrained(
+        run["model"], num_labels=2, dtype=torch.float32
+    )
 
     def make(split: str) -> list[dict]:
         part = df[df.split == split]
