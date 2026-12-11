@@ -4,8 +4,14 @@ base_models:
   - answerdotai/ModernBERT-base
   - microsoft/deberta-v3-small
 
+# Which run train.py performs (the Kaggle kernel reads this file from the dataset).
+run:
+  name: modernbert_v0
+  model: answerdotai/ModernBERT-base
+
 hyperparameters:
   max_length: 512
+  head_tokens: 128   # texts longer than max_length keep the first 128 and the last tokens
   learning_rate: 3.0e-5
   epochs: 3
   batch_size: 32
