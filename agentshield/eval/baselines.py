@@ -47,7 +47,7 @@ class HFClassifier:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.name, self.max_length, self.batch = name, max_length, batch
-        self.tok = AutoTokenizer.from_pretrained(model_id)  # type: ignore[no-untyped-call]
+        self.tok = AutoTokenizer.from_pretrained(model_id)  # type: ignore[no-untyped-call, unused-ignore]
         self.model = AutoModelForSequenceClassification.from_pretrained(model_id).eval()
         labels = {v.lower(): k for k, v in self.model.config.id2label.items()}
         self.attack_idx = labels[attack_label.lower()]
