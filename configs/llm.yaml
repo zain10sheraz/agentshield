@@ -31,4 +31,5 @@ tasks:
   judge:
     models:
       - groq/openai/gpt-oss-120b
+      - groq/openai/gpt-oss-20b
       - gemini/gemini-flash-latest

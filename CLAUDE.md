@@ -67,7 +67,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — Day 3 (Tue 8 Dec 2026):** dataset of 40,217 examples (20,418 attacks / 19,799 benign) from public + template + LLM-generated rows; train/val/test + OOD holdout (lakera_gandalf, deepset, jackhhao_jailbreak); 0 leakage; frozen hashes in `data/frozen.json`; `dvc` stages fetch → generate → label → build. Honest gaps: hard negatives 26% (target 30%), second-opinion judge covers only LLM-generated rows (Groq free tier ≈ 200k tokens/day/model), some public label noise (see `data/handcheck.md`). About 40% of attacks are templated, so rely on the OOD split for generalisation numbers. Gemini key still blocked; Redis not started because AutoSRE containers run.
 
-**Current day:** Day 4 — baselines + evaluation (not started). Check Prompt Guard access first.
+**Done — Day 4 (Wed 9 to Fri 11 Dec 2026):** evaluation harness (`agentshield/eval/`, `training/evaluate.py`, `make eval-baselines`) and `results/baselines.md`. Baselines: rules (full sets) test F1 0.389 / OOD 0.460; ProtectAI DeBERTa v2 (150-row samples) test F1 0.719 with 18.7% FPR / OOD 0.944 (possibly inflated, training overlap unchecked); zero-shot LLM judge (same rows) test 0.886 with 10.7% FPR / OOD 0.797 with 18.7% FPR. Prompt Guard 2 not run (gated, access not approved). Local torch is CPU-only (`[tool.uv.sources]`). Machine tips: scripts that must survive a restart run with `setsid nohup`; `pkill -f` patterns can match your own shell (use PIDs); uv/HF downloads can crawl, parallel ranged download fixed it.
+
+**Current day:** Day 5 — training I (not started). Needs: `training/train.py`, Kaggle kernel + private Kaggle dataset from `data/dataset.parquet`, ModernBERT-base first run. Target to beat: rules F1 0.389 (test) / 0.460 (OOD); goal F1 >= 0.90, FPR <= 3%.
 
 **Blockers:** none
 
