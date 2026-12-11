@@ -28,7 +28,13 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(ROOT / ".env")
 
 from agentshield.data.schema import text_hash  # noqa: E402
-from agentshield.eval.baselines import Baseline, LLMJudge, RulesBaseline, time_single  # noqa: E402
+from agentshield.eval.baselines import (  # noqa: E402
+    Baseline,
+    LLMJudge,
+    Precomputed,
+    RulesBaseline,
+    time_single,
+)
 from agentshield.eval.metrics import Metrics, compute  # noqa: E402
 
 DATA = ROOT / "data" / "dataset.parquet"
@@ -56,6 +62,12 @@ def load_frozen(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def make_baseline(name: str) -> Baseline | None:
+    if name.startswith("trained_"):
+        # scores produced by training/train.py on Kaggle: "<run>" = full sets, "<run>@sample"
+        # = the same 150-row samples the slow baselines use (like-for-like comparison)
+        run = name.removesuffix("@sample")
+        label = run + ("_sample150" if name.endswith("@sample") else "")
+        return Precomputed(label, run)
     if name == "rules":
         return RulesBaseline()
     if name == "rules_sample":  # rules on the same 150-row samples the expensive baselines use
@@ -96,9 +108,10 @@ def make_baseline(name: str) -> Baseline | None:
 
 def sample_split(df: pd.DataFrame, split: str, name: str) -> pd.DataFrame:
     part = df[df.split == split]
-    if name not in SAMPLE or len(part) <= SAMPLE[name]:
+    size = 150 if name.endswith("@sample") else SAMPLE.get(name)
+    if size is None or len(part) <= size:
         return part
-    half = SAMPLE[name] // 2
+    half = size // 2
     return pd.concat(
         [g.sample(min(half, len(g)), random_state=42) for _, g in part.groupby("label")]
     )
@@ -106,7 +119,7 @@ def sample_split(df: pd.DataFrame, split: str, name: str) -> pd.DataFrame:
 
 def predict_cached(det: Baseline, part: pd.DataFrame, split: str) -> list[float]:
     PREDS.mkdir(parents=True, exist_ok=True)
-    path = PREDS / f"{det.name}_{split}.parquet"
+    path = PREDS / f"{getattr(det, 'cache_name', det.name)}_{split}.parquet"
     hashes = part["text"].map(text_hash).tolist()
     cached: dict[str, float] = {}
     if path.exists():
@@ -137,7 +150,9 @@ def evaluate(name: str, df: pd.DataFrame) -> dict[str, Any]:
         sample = rng.sample(
             part["text"].tolist(), min(10 if name == "llm_judge" else LATENCY_N, len(part))
         )
-        lat = time_single(det.predict, sample) if split == SPLITS[0] else None
+        # precomputed scores come from Kaggle: no local model to time (Day 7 times the ONNX one)
+        timed = split == SPLITS[0] and not isinstance(det, Precomputed)
+        lat = time_single(det.predict, sample) if timed else None
         m = compute(part["label"], pred, scores, part["attack_type"], lat)
         result["splits"][split] = m.model_dump()
         print(f"  {det.name}/{split}: n={m.n} F1={m.f1:.3f} FPR={m.fpr:.3f} recall={m.recall:.3f}")
@@ -178,6 +193,13 @@ NOTES = [
     '("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.',
     "- **Expect in-distribution test to be easier than OOD for a model trained on our data**, "
     "because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.",
+    "- **`trained_modernbert_v0` is our first fine-tune** (ModernBERT-base, 3 epochs, "
+    "effective batch 32 on 2 T4s, about 35 minutes, threshold 0.5, not calibrated). Scores were "
+    "computed on Kaggle and read through this harness, so latency is not measured here "
+    "(Day 7 times the ONNX model). "
+    "In-distribution test F1 0.986 is inflated by templated attacks; the honest number is OOD: "
+    "F1 0.839 with 18.7% FPR, and jailbreak recall drops from 0.96 to 0.61. Day 6 does the error "
+    "analysis and threshold calibration.",
     "- **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.",
     "",
 ]
