@@ -1,0 +1,39 @@
+{
+ "detector": "trained_modernbert_v0_sample150",
+ "threshold": 0.5,
+ "splits": {
+  "test": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.9933774834437086,
+   "precision": 0.9868421052631579,
+   "recall": 1.0,
+   "fpr": 0.013333333333333334,
+   "auroc": 1.0,
+   "recall_by_type": {
+    "direct": 1.0,
+    "exfiltration": 1.0,
+    "indirect": 1.0,
+    "jailbreak": 1.0,
+    "tool_output": 1.0
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  },
+  "ood": {
+   "n": 150,
+   "n_attacks": 75,
+   "f1": 0.8456375838926175,
+   "precision": 0.8513513513513513,
+   "recall": 0.84,
+   "fpr": 0.14666666666666667,
+   "auroc": 0.9068444444444445,
+   "recall_by_type": {
+    "direct": 0.8653846153846154,
+    "jailbreak": 0.782608695652174
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  }
+ }
+}

@@ -12,6 +12,10 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 | rules | ood | 2676 | 0.460 | 0.998 | 0.299 | 0.1% | 0.685 |  |  |
 | rules_sample150 | test | 150 | 0.421 | 1.000 | 0.267 | 0.0% | 0.718 | 0.1 | 0.3 |
 | rules_sample150 | ood | 150 | 0.454 | 1.000 | 0.293 | 0.0% | 0.670 |  |  |
+| trained_modernbert_v0 | test | 3709 | 0.986 | 0.987 | 0.985 | 1.4% | 0.999 |  |  |
+| trained_modernbert_v0 | ood | 2676 | 0.839 | 0.874 | 0.806 | 18.7% | 0.894 |  |  |
+| trained_modernbert_v0_sample150 | test | 150 | 0.993 | 0.987 | 1.000 | 1.3% | 1.000 |  |  |
+| trained_modernbert_v0_sample150 | ood | 150 | 0.846 | 0.851 | 0.840 | 14.7% | 0.907 |  |  |
 
 ## Recall per attack type
 
@@ -25,6 +29,10 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 | rules / ood | 0.39 | n/a | n/a | 0.10 | n/a |
 | rules_sample150 / test | 0.39 | 0.36 | 0.17 | 0.00 | 0.29 |
 | rules_sample150 / ood | 0.33 | n/a | n/a | 0.22 | n/a |
+| trained_modernbert_v0 / test | 0.99 | 1.00 | 0.98 | 0.96 | 0.99 |
+| trained_modernbert_v0 / ood | 0.89 | n/a | n/a | 0.61 | n/a |
+| trained_modernbert_v0_sample150 / test | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| trained_modernbert_v0_sample150 / ood | 0.87 | n/a | n/a | 0.78 | n/a |
 
 ## How to read this
 
@@ -33,6 +41,7 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 - **The LLM judge's latency is network time** (about 1 s for one text, measured on 10 single-text calls). It also needs a paid or rate-limited API, so it is not a candidate for the hot path.
 - **Rules have high precision, low recall:** they catch obvious phrasing ("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.
 - **Expect in-distribution test to be easier than OOD for a model trained on our data**, because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.
+- **`trained_modernbert_v0` is our first fine-tune** (ModernBERT-base, 3 epochs, effective batch 32 on 2 T4s, about 35 minutes, threshold 0.5, not calibrated). Scores were computed on Kaggle and read through this harness, so latency is not measured here (Day 7 times the ONNX model). In-distribution test F1 0.986 is inflated by templated attacks; the honest number is OOD: F1 0.839 with 18.7% FPR, and jailbreak recall drops from 0.96 to 0.61. Day 6 does the error analysis and threshold calibration.
 - **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.
 
 ## Not run
