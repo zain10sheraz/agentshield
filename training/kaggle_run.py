@@ -99,7 +99,7 @@ def cmd_push() -> None:
         "kernel_sources": [],
     }
     (kdir / "kernel-metadata.json").write_text(json.dumps(meta))
-    kaggle("kernels", "push", "-p", str(kdir))
+    kaggle("kernels", "push", "-p", str(kdir), "--accelerator", "NvidiaTeslaT4")
 
 
 def cmd_status(poll: bool = True) -> None:
