@@ -136,7 +136,7 @@ def main() -> None:
     targs = TrainingArguments(
         output_dir=str(out / "ckpt"),
         per_device_train_batch_size=hp["batch_size"],
-        per_device_eval_batch_size=64,
+        per_device_eval_batch_size=32,
         num_train_epochs=hp["epochs"],
         learning_rate=hp["learning_rate"],
         warmup_steps=int(hp["warmup_ratio"] * total_steps),
