@@ -150,7 +150,9 @@ def evaluate(name: str, df: pd.DataFrame) -> dict[str, Any]:
         sample = rng.sample(
             part["text"].tolist(), min(10 if name == "llm_judge" else LATENCY_N, len(part))
         )
-        lat = time_single(det.predict, sample) if split == SPLITS[0] else None
+        # precomputed scores come from Kaggle: no local model to time (Day 7 times the ONNX one)
+        timed = split == SPLITS[0] and not isinstance(det, Precomputed)
+        lat = time_single(det.predict, sample) if timed else None
         m = compute(part["label"], pred, scores, part["attack_type"], lat)
         result["splits"][split] = m.model_dump()
         print(f"  {det.name}/{split}: n={m.n} F1={m.f1:.3f} FPR={m.fpr:.3f} recall={m.recall:.3f}")
@@ -191,6 +193,13 @@ NOTES = [
     '("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.',
     "- **Expect in-distribution test to be easier than OOD for a model trained on our data**, "
     "because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.",
+    "- **`trained_modernbert_v0` is our first fine-tune** (ModernBERT-base, 3 epochs, "
+    "effective batch 32 on 2 T4s, about 35 minutes, threshold 0.5, not calibrated). Scores were "
+    "computed on Kaggle and read through this harness, so latency is not measured here "
+    "(Day 7 times the ONNX model). "
+    "In-distribution test F1 0.986 is inflated by templated attacks; the honest number is OOD: "
+    "F1 0.839 with 18.7% FPR, and jailbreak recall drops from 0.96 to 0.61. Day 6 does the error "
+    "analysis and threshold calibration.",
     "- **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.",
     "",
 ]
