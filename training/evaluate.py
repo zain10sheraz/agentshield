@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -21,6 +22,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(ROOT / ".env")
 
 from agentshield.data.schema import text_hash  # noqa: E402
 from agentshield.eval.baselines import Baseline, LLMJudge, RulesBaseline, time_single  # noqa: E402
@@ -69,13 +74,15 @@ def make_baseline(name: str) -> Baseline | None:
         )
         return HFClassifier("protectai_deberta_v2", model_id, "INJECTION")
     if name == "promptguard":
-        try:
-            return HFClassifier(
-                "prompt_guard_2_86m", "meta-llama/Llama-Prompt-Guard-2-86M", "LABEL_1"
-            )
-        except Exception as e:  # gated repo without approved access
+        from huggingface_hub import hf_hub_download
+
+        repo = "meta-llama/Llama-Prompt-Guard-2-86M"
+        try:  # gated repo: this fails fast with GatedRepoError until Meta approves access
+            hf_hub_download(repo, "config.json", token=os.environ.get("HF_TOKEN"))
+        except Exception as e:
             print(f"prompt guard unavailable: {type(e).__name__}")
             return None
+        return HFClassifier("prompt_guard_2_86m", repo, "LABEL_1")
     if name == "llm_judge":
         from dotenv import load_dotenv
 
@@ -151,6 +158,31 @@ def log_mlflow(result: dict[str, Any]) -> None:
                 mlflow.log_metric("p50_ms", m["p50_ms"])
 
 
+NOTES = [
+    "## How to read this",
+    "",
+    "- **Sample sizes differ.** `rules` runs on the full frozen sets (3,709 test / 2,676 OOD). "
+    "`llm_judge` and `protectai_deberta_v2` run on the same 150 rows per split (75 attacks, "
+    "75 benign, seed 42) because the free LLM tier and this CPU cannot afford more. "
+    "`rules_sample150` is the rules baseline on those same 150 rows, for a like-for-like "
+    "comparison. With n=150 a 95% interval on F1 is roughly ±0.08, so small gaps mean nothing.",
+    "- **ProtectAI's OOD number may not be clean.** It was trained on public prompt-injection "
+    "data; we have not checked whether that overlaps our OOD sources (deepset, jailbreak, "
+    "Gandalf-style prompts), so treat 0.944 with caution. Its in-distribution test score "
+    "(0.719, 18.7% FPR) shows it struggles with our indirect/tool-output attacks and our hard "
+    "negatives.",
+    "- **The LLM judge's latency is network time** (about 1 s for one text, measured on 10 "
+    "single-text calls). It also needs a paid or rate-limited API, so it is not a candidate for "
+    "the hot path.",
+    "- **Rules have high precision, low recall:** they catch obvious phrasing "
+    '("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.',
+    "- **Expect in-distribution test to be easier than OOD for a model trained on our data**, "
+    "because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.",
+    "- **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.",
+    "",
+]
+
+
 def report() -> None:
     rows, skipped = [], []
     types: dict[str, dict[str, float]] = {}
@@ -186,11 +218,12 @@ def report() -> None:
         "| detector / split | " + " | ".join(cols) + " |",
         "| --- | " + " | ".join("---:" for _ in cols) + " |",
         *[
-            f"| {k} | " + " | ".join(f"{v.get(c, float('nan')):.2f}" for c in cols) + " |"
+            f"| {k} | " + " | ".join(f"{v[c]:.2f}" if c in v else "n/a" for c in cols) + " |"
             for k, v in types.items()
         ],
         "",
     ]
+    lines += NOTES
     if skipped:
         lines += ["## Not run", "", *skipped, ""]
     (ROOT / "results" / "baselines.md").write_text("\n".join(lines))
