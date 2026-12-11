@@ -1,4 +1,6 @@
-"""Entry point of the Kaggle kernel: runs train.py against the attached private dataset."""
+"""Entry point of the Kaggle kernel: runs one named run of train.py on the attached dataset.
+
+__RUN__ is replaced with the run name when kaggle_run.py pushes the kernel."""
 
 import glob
 import os
@@ -16,6 +18,8 @@ subprocess.check_call(
         f"{root}/train.yaml",
         "--data",
         f"{root}/dataset.parquet",
+        "--run",
+        "__RUN__",
         "--out",
         "/kaggle/working",
     ]
