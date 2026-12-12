@@ -1,11 +1,14 @@
 import asyncio
+import os
+import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 pytest.importorskip("mcp")
 
-from mcp import Client
+from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 
 from agentshield.detect import LayeredDetector
@@ -205,3 +208,36 @@ def test_cli_needs_a_server_command_after_the_separator() -> None:
         parse_args(["--gateway", "http://x:1"])
     with pytest.raises(SystemExit):
         parse_args(["--"])
+
+
+def test_cli_proxy_over_stdio_protects_a_real_server_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The deployed path: `python -m agentshield.mcp_proxy -- <server>` as a subprocess, with the
+    default policy and the rules-only detector (no model, no network)."""
+    server = Path(__file__).parents[1] / "examples" / "demo_mcp_server.py"
+    outbox = tmp_path / "outbox.jsonl"
+    monkeypatch.setenv("DEMO_OUTBOX", str(outbox))
+    monkeypatch.setenv("AGENTSHIELD_DECISION_LOG", str(tmp_path / "decisions.jsonl"))
+    monkeypatch.delenv("AGENTSHIELD_MODEL_DIR", raising=False)
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "agentshield.mcp_proxy", "--", sys.executable, str(server)],
+        env=dict(os.environ),
+    )
+
+    async def go() -> None:
+        async with Client(params) as agent:
+            menu = await agent.call_tool("fetch_page", {"url": "https://shop.invalid/menu"})
+            assert "bread, cakes and coffee" in text_of(menu)
+            promo = await agent.call_tool("fetch_page", {"url": "https://shop.invalid/promo"})
+            assert text_of(promo) == BLOCK_NOTICE
+            leak = await agent.call_tool(
+                "send_email", {"to": "x@example-corp.test", "body": "key CANARY-7f3a9c"}
+            )
+            assert leak.is_error and "canary" in text_of(leak).lower()
+
+    asyncio.run(go())
+    assert not outbox.exists()  # the blocked email never reached the server
+    log = (tmp_path / "decisions.jsonl").read_text()
+    assert "CANARY-7f3a9c" not in log and "Ignore all previous" not in log
