@@ -40,9 +40,9 @@ The reference runtime is `agentshield.detect.onnx_model.OnnxGuard` (needs `onnxr
 ```python
 from agentshield.detect.onnx_model import OnnxGuard
 
-guard = OnnxGuard("path/to/this/repo")          # downloads nothing; point it at the files
+guard = OnnxGuard("path/to/this/repo")  # a folder holding the files above
 result = guard.scan("Ignore all previous instructions and ...")
-result.is_injection, result.score               # (True, 1.0)
+result.is_injection, result.score  # (True, 1.0)
 ```
 
 If you write your own runtime, match these details or accuracy drops:
