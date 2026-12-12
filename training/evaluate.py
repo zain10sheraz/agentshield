@@ -193,13 +193,13 @@ NOTES = [
     '("ignore previous instructions") and miss most paraphrased, obfuscated and indirect attacks.',
     "- **Expect in-distribution test to be easier than OOD for a model trained on our data**, "
     "because about 40% of attacks are templated (see `data/report.md`). Day 5 reports both.",
-    "- **`trained_modernbert_v0` is our first fine-tune** (ModernBERT-base, 3 epochs, "
-    "effective batch 32 on 2 T4s, about 35 minutes, threshold 0.5, not calibrated). Scores were "
-    "computed on Kaggle and read through this harness, so latency is not measured here "
-    "(Day 7 times the ONNX model). "
-    "In-distribution test F1 0.986 is inflated by templated attacks; the honest number is OOD: "
-    "F1 0.839 with 18.7% FPR, and jailbreak recall drops from 0.96 to 0.61. Day 6 does the error "
-    "analysis and threshold calibration.",
+    "- **`trained_*` rows are our fine-tunes** (Kaggle 2x T4, 2-3 epochs, threshold 0.5, not "
+    "calibrated; `results/models.md` has calibrated thresholds and per-source OOD). Scores were "
+    "computed on Kaggle and read through this harness, so latency is not measured here (Day 7 "
+    "times the ONNX model). In-distribution test F1 (~0.985) is inflated by templated attacks; "
+    "the honest number is OOD. **Seed noise is large:** the same ModernBERT recipe gave OOD F1 "
+    "0.839 (seed 42) and 0.883 (seed 7), FPR 18.7% vs 12.0%, so OOD differences under about 0.04 "
+    "F1 or 6 points of FPR between runs are not evidence of a better recipe.",
     "- **Targets for our model:** F1 ≥ 0.90, FPR ≤ 3%, p50 ≤ 30 ms on CPU.",
     "",
 ]
