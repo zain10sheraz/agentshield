@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help install up down serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
+.PHONY: help install up down up-app docker-demo serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -15,6 +15,13 @@ up: ## Start core services (Redis for the LLM cache)
 
 down: ## Stop everything (do this before switching to AutoSRE)
 	$(COMPOSE) --profile core --profile app down
+
+up-app: ## Build and start the gateway container on :8080 (profile app, needs data/onnx/deberta_v3_small)
+	mkdir -p data/gateway-logs && chmod 777 data/gateway-logs
+	$(COMPOSE) --profile app up -d --build gateway
+
+docker-demo: ## Run the demo agent (MCP + proxy) against the gateway container
+	$(COMPOSE) --profile app run --rm --build demo
 
 serve: ## Run the gateway locally on :8080 (rules-only detector)
 	uv run uvicorn agentshield.gateway.app:app --reload --port 8080

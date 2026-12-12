@@ -1,0 +1,7 @@
+# send nothing but what the images copy
+*
+!agentshield
+!configs/policy.yaml
+!docker
+!examples
+**/__pycache__
