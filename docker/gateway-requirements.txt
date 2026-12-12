@@ -1,0 +1,8 @@
+# What the gateway container needs, and nothing else (no torch, litellm, redis or training stack).
+# Keep in step with [project.dependencies] and the `serve` extra in pyproject.toml.
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+pyyaml>=6.0
+onnxruntime>=1.19
+tokenizers>=0.20

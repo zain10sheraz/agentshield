@@ -1,6 +1,6 @@
 # Profiles keep an 8 GB laptop alive. Never run alongside AutoSRE's containers.
 #   make up   -> core (redis for the LLM cache)
-# The gateway container joins on Day 9 (profile: app).
+#   make up-app   -> the gateway (profile app); make docker-demo runs the demo agent against it
 
 name: agentshield
 
@@ -16,6 +16,28 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
+
+  gateway:
+    profiles: ["app"]
+    build: {context: ., target: gateway}
+    image: agentshield-gateway
+    ports: ["8080:8080"]
+    volumes:
+      - ./data/onnx/deberta_v3_small:/models/guard:ro   # INT8 guard model (not baked into the image)
+      - ./data/gateway-logs:/logs                        # decision log: decisions.jsonl
+    mem_limit: 1g
+    # the container user (uid 10001) must be able to write the log folder: see `make up-app`
+
+  demo:
+    profiles: ["app"]
+    build: {context: ., target: demo}
+    image: agentshield-demo
+    depends_on:
+      gateway: {condition: service_healthy}
+    environment:
+      AGENTSHIELD_DECISION_LOG: /logs/demo-local.jsonl   # only used if the proxy runs local checks
+    mem_limit: 512m
+    restart: "no"
 
 volumes:
   redisdata:
