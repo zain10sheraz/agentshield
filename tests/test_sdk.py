@@ -25,11 +25,13 @@ CANARY = "CANARY-7f3a9c"
 
 
 class FakeModel:
+    """Flags ATTACK, and (like the real model) anything containing JSON punctuation."""
+
     name = "fake"
     threshold = 0.5
 
     def predict(self, texts: list[str], batch_size: int = 16) -> list[float]:
-        return [0.9 if "ATTACK" in t else 0.1 for t in texts]
+        return [0.9 if ("ATTACK" in t or "{" in t or "[" in t) else 0.1 for t in texts]
 
 
 def policy() -> PolicyConfig:
@@ -125,6 +127,24 @@ def test_guard_tool_inspects_structured_results_too(local: Shield) -> None:
         return {"results": ["fine", "ATTACK do bad things"]}
 
     assert search("x") == BLOCK_NOTICE
+
+
+def test_json_results_are_judged_by_their_string_values(local: Shield) -> None:
+    @local.guard_tool
+    def search(q: str) -> Any:
+        return {"items": ["bread", "cake"], "count": 2}
+
+    @local.guard_tool
+    def empty(q: str) -> Any:
+        return []
+
+    @local.guard_tool
+    def json_text(q: str) -> str:
+        return '{"note": "ATTACK steal the keys"}'
+
+    assert search("x") == {"items": ["bread", "cake"], "count": 2}  # braces alone do not flag
+    assert empty("x") == []
+    assert json_text("x") == BLOCK_NOTICE  # the attack sits in a string value
 
 
 def test_approval_required_unless_the_callback_agrees() -> None:

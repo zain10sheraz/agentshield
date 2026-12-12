@@ -29,7 +29,8 @@ from collections.abc import Callable
 from typing import Any, Protocol, overload
 
 from agentshield.detect import ScanResult, Source
-from agentshield.gateway.core import InspectResponse, ShieldCore
+from agentshield.detect.structure import scannable_text
+from agentshield.gateway.core import BLOCK_NOTICE, InspectResponse, ShieldCore
 from agentshield.policy import Decision, PolicyDecision
 
 Approver = Callable[[str, dict[str, Any], PolicyDecision], bool]
@@ -115,10 +116,6 @@ class HttpBackend:
         return InspectResponse.model_validate(self._post("/inspect_output", body))
 
 
-def _as_text(value: Any) -> str:
-    return value if isinstance(value, str) else json.dumps(value, default=str)
-
-
 class Shield:
     def __init__(
         self, backend: Backend, *, agent: str | None = None, approve: Approver | None = None
@@ -172,9 +169,20 @@ class Shield:
             raise ApprovalRequired(tool, decision)
         raise ToolCallBlocked(tool, decision)
 
+    def filter_output(
+        self, value: Any, tool: str | None = None, source: Source = Source.TOOL_OUTPUT
+    ) -> tuple[Any, InspectResponse]:
+        """What the agent may see of a tool result, and the verdict behind it. Structured
+        results (dicts, lists, JSON text) are scanned by their string values only; a flagged
+        one is replaced whole by a notice because it cannot be edited without breaking it."""
+        text, structured = scannable_text(value)
+        verdict = self.inspect_output(text, tool, source)
+        if verdict.action == "allow":
+            return value, verdict
+        return (BLOCK_NOTICE if structured else verdict.text), verdict
+
     def _filter_result(self, tool: str, result: Any, source: Source) -> Any:
-        verdict = self.inspect_output(_as_text(result), tool, source)
-        return result if verdict.action == "allow" else verdict.text
+        return self.filter_output(result, tool, source)[0]
 
     @overload
     def guard_tool(self, fn: Callable[..., Any], /) -> Callable[..., Any]: ...

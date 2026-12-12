@@ -3,7 +3,7 @@
     agent  <--stdio-->  agentshield.mcp_proxy  <--stdio-->  the real MCP server
 
 To the agent the proxy is an MCP server; to the real server it is an MCP client. For each tool:
-  * `tools/list`: tool descriptions are scanned too (a poisoned description is an injection the
+  * `tools/list`: tool descriptions are checked too (a poisoned description is an injection the
     agent reads before it calls anything); a flagged tool is hidden from the agent.
   * `tools/call`: the call is checked against the policy first (canaries, allow-lists, blocked
     commands). Blocked or approval-needed calls never reach the real server; the agent gets an
@@ -24,16 +24,17 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
-import json
 import os
 import sys
-from typing import Any
+from typing import Any, Literal
 
 import mcp_types as types
 from mcp import Client, StdioServerParameters, stdio_server
 from mcp.server import Server, ServerRequestContext
 
-from agentshield.detect import Source
+from agentshield.detect import RulesDetector, Source
+from agentshield.detect.structure import scannable_text
+from agentshield.gateway.core import BLOCK_NOTICE
 from agentshield.sdk import Shield, ShieldError, ToolCallBlocked
 
 
@@ -41,25 +42,39 @@ def _error(message: str) -> types.CallToolResult:
     return types.CallToolResult(content=[types.TextContent(text=message)], is_error=True)
 
 
-class ToolFilter:
-    """Hides tools whose name or description looks like an injection. Verdicts are cached, so a
-    long tool list is scanned once, not on every `tools/list`."""
+DescriptionScan = Literal["off", "rules", "full"]
 
-    def __init__(self, shield: Shield, enabled: bool = True) -> None:
-        self.shield, self.enabled = shield, enabled
+
+class ToolFilter:
+    """Hides tools whose name or description looks like an injection (tool poisoning).
+
+    Modes: `rules` (default) uses only the regex rules, `full` also asks the guard model, `off`
+    disables it. The default is `rules` because the model reads instruction-style prose as an
+    attack and tool descriptions are instruction-style by nature (measured: it flagged real
+    descriptions such as "Send an email ..." at 0.97), and a false positive here hides a working
+    tool. Verdicts are cached, so a long tool list is scanned once, not on every `tools/list`."""
+
+    def __init__(self, shield: Shield, mode: DescriptionScan = "rules") -> None:
+        self.shield, self.mode = shield, mode
+        self._rules = RulesDetector()
         self._verdicts: dict[str, bool] = {}
         self.hidden: set[str] = set()
 
-    async def visible(self, tool: types.Tool) -> bool:
-        if not self.enabled:
-            return True
+    def _is_clean(self, tool: types.Tool) -> bool:
         text = f"{tool.name}\n{tool.description or ''}"
-        key = hashlib.sha256(text.encode()).hexdigest()
+        if self._rules.scan(text, Source.TOOL_OUTPUT).is_injection:
+            return False
+        if self.mode == "full":
+            verdict = self.shield.inspect_output(text, f"tools/list:{tool.name}")
+            return verdict.action == "allow"
+        return True
+
+    async def visible(self, tool: types.Tool) -> bool:
+        if self.mode == "off":
+            return True
+        key = hashlib.sha256(f"{tool.name}\n{tool.description}".encode()).hexdigest()
         if key not in self._verdicts:
-            verdict = await asyncio.to_thread(
-                self.shield.inspect_output, text, f"tools/list:{tool.name}", Source.TOOL_OUTPUT
-            )
-            self._verdicts[key] = verdict.action == "allow"
+            self._verdicts[key] = await asyncio.to_thread(self._is_clean, tool)
         ok = self._verdicts[key]
         (self.hidden.discard if ok else self.hidden.add)(tool.name)
         return ok
@@ -69,31 +84,37 @@ async def _filter_result(
     shield: Shield, tool: str, result: types.CallToolResult
 ) -> types.CallToolResult:
     content: list[Any] = []
+    clean: set[str] = set()  # texts already judged safe: servers send the same data twice
     for block in result.content:
         if isinstance(block, types.TextContent):
-            verdict = await asyncio.to_thread(shield.inspect_output, block.text, tool)
+            shown, verdict = await asyncio.to_thread(shield.filter_output, block.text, tool)
             if verdict.action != "allow":
-                block = types.TextContent(text=verdict.text)
+                block = types.TextContent(text=shown)
+            else:
+                clean.add(scannable_text(block.text)[0])
         content.append(block)
-    structured = result.structured_content
-    is_error = result.is_error
-    if structured is not None:
-        verdict = await asyncio.to_thread(shield.inspect_output, json.dumps(structured), tool)
+    structured, is_error = result.structured_content, result.is_error
+    if structured is not None and scannable_text(structured)[0] not in clean:
+        _, verdict = await asyncio.to_thread(shield.filter_output, structured, tool)
         if verdict.action != "allow":
             # Structured data cannot be edited without breaking the tool's output schema, so a
-            # flagged result is withheld: the agent gets an error carrying the filtered text.
+            # flagged result is withheld: the agent gets an error carrying the notice.
             structured, is_error = None, True
             if not any(
-                isinstance(b, types.TextContent) and b.text == verdict.text for b in content
+                isinstance(b, types.TextContent) and b.text == BLOCK_NOTICE for b in content
             ):
-                content = [types.TextContent(text=verdict.text)]
+                content = [types.TextContent(text=BLOCK_NOTICE)]
     return types.CallToolResult(content=content, structured_content=structured, is_error=is_error)
 
 
 def build_proxy(
-    shield: Shield, upstream: Client, *, scan_descriptions: bool = True, name: str = "agentshield"
+    shield: Shield,
+    upstream: Client,
+    *,
+    descriptions: DescriptionScan = "rules",
+    name: str = "agentshield",
 ) -> Server[Any]:
-    tool_filter = ToolFilter(shield, scan_descriptions)
+    tool_filter = ToolFilter(shield, descriptions)
 
     async def on_list_tools(
         ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None
@@ -124,10 +145,10 @@ def build_proxy(
 
 
 async def serve(
-    shield: Shield, upstream_params: StdioServerParameters, scan_descriptions: bool = True
+    shield: Shield, upstream_params: StdioServerParameters, descriptions: DescriptionScan = "rules"
 ) -> None:
     async with Client(upstream_params) as upstream:
-        server = build_proxy(shield, upstream, scan_descriptions=scan_descriptions)
+        server = build_proxy(shield, upstream, descriptions=descriptions)
         async with stdio_server() as (read, write):
             await server.run(read, write, server.create_initialization_options())
 
@@ -139,7 +160,12 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
     )
     parser.add_argument("--gateway", help="URL of a running AgentShield gateway (default: local)")
     parser.add_argument("--agent", help="name recorded in the decision log")
-    parser.add_argument("--no-scan-descriptions", action="store_true")
+    parser.add_argument(
+        "--descriptions",
+        choices=["off", "rules", "full"],
+        default="rules",
+        help="how to check tool descriptions: rules (default), full (rules + model), off",
+    )
     argv = sys.argv[1:] if argv is None else argv
     if "--" not in argv:
         parser.error("put the real server's command after `--`")
@@ -158,7 +184,7 @@ def main() -> None:
         else Shield.local(agent=args.agent)
     )
     params = StdioServerParameters(command=command[0], args=command[1:], env=dict(os.environ))
-    asyncio.run(serve(shield, params, scan_descriptions=not args.no_scan_descriptions))
+    asyncio.run(serve(shield, params, descriptions=args.descriptions))
 
 
 if __name__ == "__main__":
