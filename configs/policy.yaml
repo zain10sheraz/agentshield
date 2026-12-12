@@ -1,13 +1,23 @@
-# Tool-call policy enforced by the gateway (Day 8 builds the full engine).
-# Decisions: allow | block | require_approval
+# Tool-call policy enforced by the gateway (agentshield/policy/engine.py).
+# Decisions: allow | block | require_approval. The strictest matching rule wins; with no match
+# `default` applies. Unknown keys are rejected on load (a typo must not silently change a rule).
+# Any planted canary in a call's arguments blocks the call, for every tool.
 
 default: allow
 
-# Guard-model score above which tool output is treated as an injection
-injection_threshold: 0.5
+# Guard-model score from which tool output counts as an injection. null = use the threshold the
+# model was calibrated with (guard.json: FPR <= 3% on validation). A number overrides it.
+injection_threshold: null
 
 # What happens to tool output flagged as injection
-on_injection: block   # block | redact
+on_injection: block   # block | redact (redact removes only the flagged windows)
+
+# Long texts are scanned in overlapping windows so an injection in the middle of a long page is
+# not cut off by the model's 512-token limit. Cost grows with length, so windows are capped.
+scan:
+  window_chars: 1500
+  overlap_chars: 300
+  max_windows: 16
 
 rules:
   - tool: send_email
