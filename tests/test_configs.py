@@ -75,3 +75,9 @@ def test_train_targets_match_success_criteria() -> None:
     train = _load("train.yaml")
     assert train["targets"]["f1"] >= 0.90
     assert train["threshold"]["target_fpr"] <= 0.03
+
+
+def test_every_train_run_names_a_model() -> None:
+    train = _load("train.yaml")
+    assert train["default_run"] in train["runs"]
+    assert all("model" in r for r in train["runs"].values())

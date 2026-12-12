@@ -1,9 +1,11 @@
 """Drive a Kaggle training run from the command line (no browser).
 
     uv run python training/kaggle_run.py data       # upload data + code as a private dataset
-    uv run python training/kaggle_run.py push       # push the GPU kernel
-    uv run python training/kaggle_run.py status     # poll until it finishes (prints state)
-    uv run python training/kaggle_run.py pull       # download outputs to data/runs/<name>/
+    uv run python training/kaggle_run.py push <run>    # push the GPU kernel for a named run
+    uv run python training/kaggle_run.py status <run>  # poll until it finishes (prints state)
+    uv run python training/kaggle_run.py pull <run>    # download outputs to data/runs/<run>/
+
+<run> is a key of `runs:` in configs/train.yaml.
 
 Reads KAGGLE_USERNAME / KAGGLE_API_TOKEN from .env (never printed).
 """
@@ -30,12 +32,15 @@ def user() -> str:
     return os.environ["KAGGLE_USERNAME"]
 
 
-def run_name() -> str:
-    return str(yaml.safe_load((ROOT / "configs" / "train.yaml").read_text())["run"]["name"])
+def check_run(name: str) -> str:
+    runs = yaml.safe_load((ROOT / "configs" / "train.yaml").read_text())["runs"]
+    if name not in runs:
+        raise SystemExit(f"unknown run {name!r}; choose from {sorted(runs)}")
+    return name
 
 
-def kernel_slug() -> str:
-    return f"agentshield-train-{run_name().replace('_', '-')}"
+def kernel_slug(name: str) -> str:
+    return f"agentshield-train-{name.replace('_', '-')}"
 
 
 def kaggle(*args: str) -> str:
@@ -80,14 +85,15 @@ def cmd_data() -> None:
         kaggle("datasets", "create", "-p", str(STAGE), "-t")
 
 
-def cmd_push() -> None:
+def cmd_push(name: str) -> None:
     kdir = ROOT / "data" / "kaggle_kernel"
     shutil.rmtree(kdir, ignore_errors=True)
     kdir.mkdir(parents=True)
-    shutil.copy(ROOT / "training" / "kaggle" / "run_kernel.py", kdir / "run_kernel.py")
+    entry = (ROOT / "training" / "kaggle" / "run_kernel.py").read_text()
+    (kdir / "run_kernel.py").write_text(entry.replace("__RUN__", name))
     meta = {
-        "id": f"{user()}/{kernel_slug()}",
-        "title": kernel_slug().replace("-", " ").title(),
+        "id": f"{user()}/{kernel_slug(name)}",
+        "title": kernel_slug(name).replace("-", " ").title(),
         "code_file": "run_kernel.py",
         "language": "python",
         "kernel_type": "script",
@@ -102,23 +108,26 @@ def cmd_push() -> None:
     kaggle("kernels", "push", "-p", str(kdir), "--accelerator", "NvidiaTeslaT4")
 
 
-def cmd_status(poll: bool = True) -> None:
+def cmd_status(name: str, poll: bool = True) -> None:
     while True:
-        out = kaggle("kernels", "status", f"{user()}/{kernel_slug()}")
+        out = kaggle("kernels", "status", f"{user()}/{kernel_slug(name)}")
         if not poll or any(k in out.lower() for k in ("complete", "error", "cancel")):
             return
         time.sleep(60)
 
 
-def cmd_pull() -> None:
-    dest = ROOT / "data" / "runs" / run_name()
+def cmd_pull(name: str) -> None:
+    dest = ROOT / "data" / "runs" / name
     dest.mkdir(parents=True, exist_ok=True)
-    kaggle("kernels", "output", f"{user()}/{kernel_slug()}", "-p", str(dest))
+    kaggle("kernels", "output", f"{user()}/{kernel_slug(name)}", "-p", str(dest))
 
 
 if __name__ == "__main__":
     load_dotenv(ROOT / ".env")
-    cmds = {"data": cmd_data, "push": cmd_push, "status": cmd_status, "pull": cmd_pull}
-    if len(sys.argv) != 2 or sys.argv[1] not in cmds:
+    args = sys.argv[1:]
+    if args == ["data"]:
+        cmd_data()
+    elif len(args) == 2 and args[0] in ("push", "status", "pull"):
+        {"push": cmd_push, "status": cmd_status, "pull": cmd_pull}[args[0]](check_run(args[1]))
+    else:
         raise SystemExit(__doc__)
-    cmds[sys.argv[1]]()

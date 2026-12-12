@@ -74,10 +74,16 @@ def compute(
 
 
 def threshold_for_fpr(y: Sequence[int], score: Sequence[float], target_fpr: float) -> float:
-    """Smallest threshold whose FPR on benign texts is <= target (used on Day 6, on val)."""
+    """Smallest threshold t such that flagging `score >= t` has FPR <= target on benign texts.
+
+    Used on Day 6, on the validation split. The harness flags with `>=`, so t is the float just
+    above the highest benign score we must let through (not that score itself).
+    """
     s = np.asarray(score)
     benign = np.sort(s[np.asarray(y) == 0])
     if len(benign) == 0:
         return 0.5
     k = int(np.floor(target_fpr * len(benign)))  # benign texts allowed above the threshold
-    return float(benign[-k - 1] if k < len(benign) else benign[0])
+    if k >= len(benign):
+        return float(benign[0])
+    return float(np.nextafter(benign[-k - 1], np.inf))
