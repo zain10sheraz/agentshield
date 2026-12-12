@@ -63,6 +63,9 @@ class ScanSettings(BaseModel):
     window_chars: int = Field(1500, ge=200)
     overlap_chars: int = Field(300, ge=0)
     max_windows: int = Field(16, ge=1)
+    # True: a text with more windows than max_windows (so not fully scanned) is blocked unless
+    # something already flagged it. False: it is let through and logged as a partial scan.
+    block_partial: bool = False
 
 
 class PolicyConfig(BaseModel):

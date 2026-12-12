@@ -35,6 +35,7 @@ class TextModel(Protocol):
 class Analysis:
     result: ScanResult
     spans: list[Span] | None  # flagged character ranges; None = the whole text (rules hit)
+    partial: bool = False  # True: the text was too long, some windows were not scanned
 
 
 def make_windows(length: int, size: int, overlap: int, max_windows: int) -> tuple[list[Span], int]:
@@ -119,7 +120,9 @@ class LayeredDetector:
         if total > len(windows):
             reasons.append(f"long text: scanned {len(windows)} of {total} windows")
         spans = merge_spans([w for w, _ in hits])
-        return Analysis(done(bool(hits), max(scores), "model", reasons), spans)
+        return Analysis(
+            done(bool(hits), max(scores), "model", reasons), spans, partial=total > len(windows)
+        )
 
     def scan(self, text: str, source: Source = Source.TOOL_OUTPUT) -> ScanResult:
         return self.analyze(text, source).result

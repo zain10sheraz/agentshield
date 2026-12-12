@@ -18,6 +18,9 @@ scan:
   window_chars: 1500
   overlap_chars: 300
   max_windows: 16
+  # true: a text longer than max_windows windows (so only partly scanned) is blocked unless
+  # already flagged; false: it passes and the decision log records partial_scan: true
+  block_partial: false
 
 rules:
   - tool: send_email
