@@ -3,7 +3,7 @@
 **Status:** accepted · 2026-12-12
 
 ## Context
-The guard model reads at most 512 tokens (the first 128 and last 382 of a longer text). A web page or document can be far longer, and an attacker controls where in it the injection sits. The model is also 30-60x slower per call than the rules detector. The gateway sits on the hot path of every tool call.
+The guard model reads at most 512 tokens (the first 128 and last 382 of a longer text). A web page or document can be far longer, and an attacker controls where in it the injection sits. The model is also about two orders of magnitude slower per call than the rules detector (rules about 0.1 ms, model 12-60 ms for short texts). The gateway sits on the hot path of every tool call.
 
 ## Decision
 1. **Layered:** the rules detector runs first; a hit flags the text and skips the model. Otherwise the model decides.
