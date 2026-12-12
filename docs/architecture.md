@@ -26,7 +26,7 @@ Agent ──calls──▶ AgentShield gateway ──calls──▶ Tools / MCP 
 
 Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU training → ONNX export and INT8 quantization → Hugging Face Hub → loaded by `agentshield/detect/`.
 
-## What exists today (Day 8)
+## What exists today (Day 9)
 
 | Part | Status | Where |
 | --- | --- | --- |
@@ -39,12 +39,24 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Policy engine (allow / block / require_approval, canary enforcement) | done | `agentshield/policy/engine.py`, `configs/policy.yaml` |
 | Gateway API: `/health`, `/scan`, `/check_call`, `/inspect_output` | done | `agentshield/gateway/app.py` |
 | JSON decision log (no raw text or full arguments) | done | `agentshield/gateway/decisions.py` |
-| MCP proxy and SDK | Day 9 | `agentshield/gateway/`, `agentshield/sdk.py` |
+| Shared decision core (`ShieldCore`): HTTP app, SDK and proxy all call it | done | `agentshield/gateway/core.py` |
+| Python SDK: `Shield.local()` / `Shield.remote(url)`, `scan`, `check_call`, `@guard_tool` | done | `agentshield/sdk.py` |
+| MCP proxy: wraps any stdio MCP server, checks calls, scans outputs and tool descriptions | done | `agentshield/mcp_proxy.py` |
+| Structure-aware scanning of JSON results | done | `agentshield/detect/structure.py` |
+| CPU Docker images (gateway 471 MB, demo 499 MB), compose profile `app` | done | `Dockerfile`, `docker-compose.yml` |
+| Demo: gullible agent + fake MCP server, unprotected vs protected | done | `examples/` |
 | AgentShield-Bench | Days 10-11 | `bench/` |
 
-The gateway does not execute tools itself yet: the caller asks `/check_call` before a call and
-sends the result to `/inspect_output` before the agent sees it. The MCP proxy (Day 9) makes both
-calls automatically.
+The gateway itself does not execute tools: a caller asks `/check_call` before a call and sends the
+result to `/inspect_output` before the agent sees it. Two clients make both calls automatically:
+the `@shield.guard_tool` decorator (Python agents) and the MCP proxy (any MCP agent):
+
+```
+agent --stdio--> agentshield.mcp_proxy --stdio--> real MCP server
+                      |  check_call (before)  /  inspect_output (after)
+                      v
+                 gateway (HTTP)   or   the same ShieldCore running inside the proxy
+```
 
 ## Key design decisions
 
@@ -55,6 +67,6 @@ See `docs/decisions/`. One short record per decision a reviewer might question.
 | Piece | Where it runs | Memory |
 | --- | --- | --- |
 | Redis (LLM cache) | Docker, port 6380 | 128 MB limit |
-| Gateway + INT8 guard model | Docker (Day 9) | 1 GB limit |
+| Gateway + INT8 guard model | Docker (`make up-app`) | 1 GB limit, measured 482 MiB |
 | Training | Kaggle GPU | none locally |
 | AutoSRE containers | never at the same time | stop them first |
