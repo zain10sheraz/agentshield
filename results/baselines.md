@@ -14,6 +14,8 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 | rules_sample150 | ood | 150 | 0.454 | 1.000 | 0.293 | 0.0% | 0.670 |  |  |
 | trained_deberta_v3_small | test | 3709 | 0.986 | 0.987 | 0.986 | 1.3% | 0.999 |  |  |
 | trained_deberta_v3_small | ood | 2676 | 0.890 | 0.934 | 0.850 | 9.6% | 0.950 |  |  |
+| trained_deberta_v3_small_int8 | test | 3709 | 0.982 | 0.976 | 0.988 | 2.5% | 0.998 |  |  |
+| trained_deberta_v3_small_int8 | ood | 2676 | 0.863 | 0.885 | 0.842 | 17.6% | 0.922 |  |  |
 | trained_modernbert_e2_lr2e5 | test | 3709 | 0.984 | 0.986 | 0.983 | 1.5% | 0.998 |  |  |
 | trained_modernbert_e2_lr2e5 | ood | 2676 | 0.889 | 0.875 | 0.902 | 20.6% | 0.925 |  |  |
 | trained_modernbert_v0 | test | 3709 | 0.986 | 0.987 | 0.985 | 1.4% | 0.999 |  |  |
@@ -37,6 +39,8 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 | rules_sample150 / ood | 0.33 | n/a | n/a | 0.22 | n/a |
 | trained_deberta_v3_small / test | 0.99 | 1.00 | 0.98 | 0.96 | 0.99 |
 | trained_deberta_v3_small / ood | 0.89 | n/a | n/a | 0.77 | n/a |
+| trained_deberta_v3_small_int8 / test | 0.99 | 1.00 | 0.98 | 0.96 | 1.00 |
+| trained_deberta_v3_small_int8 / ood | 0.91 | n/a | n/a | 0.68 | n/a |
 | trained_modernbert_e2_lr2e5 / test | 0.99 | 1.00 | 0.98 | 0.94 | 0.99 |
 | trained_modernbert_e2_lr2e5 / ood | 0.93 | n/a | n/a | 0.83 | n/a |
 | trained_modernbert_v0 / test | 0.99 | 1.00 | 0.98 | 0.96 | 0.99 |
