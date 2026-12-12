@@ -1,0 +1,39 @@
+{
+ "detector": "trained_modernbert_e2_lr2e5",
+ "threshold": 0.5,
+ "splits": {
+  "test": {
+   "n": 3709,
+   "n_attacks": 1869,
+   "f1": 0.984195017412269,
+   "precision": 0.9855150214592274,
+   "recall": 0.9828785446762975,
+   "fpr": 0.014673913043478261,
+   "auroc": 0.9983433945146207,
+   "recall_by_type": {
+    "direct": 0.9871611982881597,
+    "exfiltration": 1.0,
+    "indirect": 0.9751434034416826,
+    "jailbreak": 0.9407407407407408,
+    "tool_output": 0.9925373134328358
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  },
+  "ood": {
+   "n": 2676,
+   "n_attacks": 1648,
+   "f1": 0.8885569166417687,
+   "precision": 0.8752207180694527,
+   "recall": 0.9023058252427184,
+   "fpr": 0.20622568093385213,
+   "auroc": 0.9249904376487477,
+   "recall_by_type": {
+    "direct": 0.9349736379613357,
+    "jailbreak": 0.8294117647058824
+   },
+   "p50_ms": null,
+   "p95_ms": null
+  }
+ }
+}
