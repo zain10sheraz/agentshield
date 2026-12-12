@@ -33,13 +33,14 @@ class OnnxGuard:
     name = "agentshield_model"
 
     def __init__(self, model_dir: str | Path, threads: int | None = 2) -> None:
+        d = Path(model_dir)
+        path = next((d / f for f in MODEL_FILES if (d / f).exists()), None)
+        if path is None:  # check first: a wrong directory is the likeliest mistake
+            raise FileNotFoundError(f"no {' or '.join(MODEL_FILES)} in {d}")
+
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
-        d = Path(model_dir)
-        path = next((d / f for f in MODEL_FILES if (d / f).exists()), None)
-        if path is None:
-            raise FileNotFoundError(f"no {' or '.join(MODEL_FILES)} in {d}")
         cfg = json.loads((d / "guard.json").read_text())
         self.threshold: float = float(cfg["threshold"])
         self.max_length: int = int(cfg["max_length"])
