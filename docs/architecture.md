@@ -26,20 +26,25 @@ Agent ──calls──▶ AgentShield gateway ──calls──▶ Tools / MCP 
 
 Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU training → ONNX export and INT8 quantization → Hugging Face Hub → loaded by `agentshield/detect/`.
 
-## What exists today (Day 1)
+## What exists today (Day 8)
 
 | Part | Status | Where |
 | --- | --- | --- |
 | LLM gateway (routing, fallback, Redis cache) | done | `agentshield/llm/` |
 | Detector interface (`Detector`, `ScanResult`, `Source`) | done | `agentshield/detect/base.py` |
 | Rules baseline detector | done | `agentshield/detect/rules.py` |
+| INT8 ONNX guard model (`OnnxGuard`) | done (Day 7) | `agentshield/detect/onnx_model.py` |
+| Layered detector: rules, then model over overlapping windows | done | `agentshield/detect/layered.py` |
 | Canary leak check (also finds URL-encoded canaries) | done | `agentshield/detect/canary.py` |
-| `/health` and `/scan` API | done | `agentshield/gateway/app.py` |
-| Configs for every later stage | done | `configs/` |
-| Policy engine, tool proxying, decision log | Day 8 | `agentshield/policy/`, `agentshield/gateway/` |
-| ONNX guard model | Day 7 | `agentshield/detect/` |
+| Policy engine (allow / block / require_approval, canary enforcement) | done | `agentshield/policy/engine.py`, `configs/policy.yaml` |
+| Gateway API: `/health`, `/scan`, `/check_call`, `/inspect_output` | done | `agentshield/gateway/app.py` |
+| JSON decision log (no raw text or full arguments) | done | `agentshield/gateway/decisions.py` |
 | MCP proxy and SDK | Day 9 | `agentshield/gateway/`, `agentshield/sdk.py` |
-| AgentShield-Bench | Days 10–11 | `bench/` |
+| AgentShield-Bench | Days 10-11 | `bench/` |
+
+The gateway does not execute tools itself yet: the caller asks `/check_call` before a call and
+sends the result to `/inspect_output` before the agent sees it. The MCP proxy (Day 9) makes both
+calls automatically.
 
 ## Key design decisions
 
