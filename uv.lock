@@ -65,6 +65,9 @@ data = [
     { name = "pandas" },
     { name = "rapidfuzz" },
 ]
+mcp = [
+    { name = "mcp" },
+]
 publish = [
     { name = "huggingface-hub" },
     { name = "kaggle" },
@@ -106,6 +109,7 @@ requires-dist = [
     { name = "langgraph", marker = "extra == 'agents'", specifier = ">=0.2" },
     { name = "litellm", specifier = ">=1.50" },
     { name = "mcp", marker = "extra == 'agents'", specifier = ">=1.0" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.0" },
     { name = "mlflow", marker = "extra == 'train'", specifier = ">=2.16" },
     { name = "onnxruntime", marker = "extra == 'serve'", specifier = ">=1.19" },
     { name = "optimum", extras = ["onnxruntime"], marker = "extra == 'serve'", specifier = ">=1.22" },
@@ -123,7 +127,7 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'train'", specifier = ">=4.48" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
-provides-extras = ["data", "train", "serve", "agents", "publish"]
+provides-extras = ["data", "train", "serve", "agents", "publish", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [
