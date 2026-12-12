@@ -42,7 +42,7 @@ Success targets: ≥ 15k examples · test F1 ≥ 0.90 · FPR ≤ 3% · p50 ≤ 3
 | Path | Contents |
 | --- | --- |
 | `agentshield/llm/` | ✅ LiteLLM gateway: routing from `configs/llm.yaml`, fallback, Redis cache (port 6380) |
-| `agentshield/detect/` | ✅ `base.py` (ScanResult, Source), ✅ `rules.py` baseline, ✅ `canary.py`; Day 7 adds `onnx_model.py` |
+| `agentshield/detect/` | ✅ `base.py` (ScanResult, Source), ✅ `rules.py` baseline, ✅ `canary.py`, ✅ `onnx_model.py` (INT8 ONNX guard) |
 | `agentshield/policy/` | Tool-call policy engine from `configs/policy.yaml` (Day 8) |
 | `agentshield/gateway/` | ✅ FastAPI `/health`, `/scan`; Day 8 adds tool proxying + decisions log; Day 9 adds MCP proxy |
 | `agentshield/sdk.py` | `shield.scan()`, `@shield.guard_tool` (Day 9) |
@@ -73,7 +73,9 @@ Attack types: direct, indirect (web/doc/email), tool-output, exfiltration (canar
 
 **Done — Day 6 (Sat 12 Dec 2026):** named runs + `training/analyze.py`; sweep of 4 Kaggle runs. Test F1 0.984-0.989 for all; OOD F1/FPR at 0.5: ModernBERT seed 42 0.839/18.7%, seed 7 0.883/12.0% (seed noise ~0.04 F1, ~6 pts FPR), 2 ep lr 2e-5 0.889/20.6%, **DeBERTa-v3-small 0.890/9.6%** (chosen, ADR 0002: faster, half the training time, no run separable on accuracy). Val-calibrated threshold 0.0187 (FPR <= 3%): test F1 0.984 / FPR 2.6%, but OOD FPR 17.7% (calibration does not transfer to unseen styles). Error analysis: false positives are benign roleplay personas (jackhhao), misses are short override fragments and non-English; both architectures fail alike, so it is a data gap for the Day 13 retrain. Weights in `data/runs/<run>/model` (fp16, git-ignored); Kaggle-saved tokenizers need transformers v5 (local is 4.57). CPU fp32 PyTorch DeBERTa: 242 ms at 128 tokens (rough), so the 30 ms target is a Day 7 risk. Kaggle allows 2 GPU sessions at once.
 
-**Current day:** Day 7 — optimize + publish (not started). Needs: ONNX export + INT8 dynamic quantization of `deberta_v3_small`, CPU p50/p95 at 128 and 512 tokens, accuracy drop check on the frozen test set (<= 1 F1 point), `agentshield/detect/onnx_model.py`, push v0 + model card to Hugging Face. **Ask the user for their Hugging Face username (`HF_REPO_ID` in `.env` is a placeholder) before the push.**
+**Done — Day 7 (Sat 12 Dec 2026):** DeBERTa-v3-small exported to ONNX (fp32 matches PyTorch to 0.0007) and INT8-quantized (172 MB vs 568 MB); `agentshield/detect/onnx_model.py` (`OnnxGuard`, uses the saved `tokenizer.json`, head+tail truncation); **published at https://huggingface.co/ekfevkvk/agentshield-guard** (public, MIT, model card with limitations; verified by anonymous check + fresh download). INT8 vs PyTorch: test F1 0.986 -> 0.982 (-0.5 pt, target met), OOD F1 0.890 -> 0.863 (-2.7 pt), OOD FPR 9.6% -> 17.6%. Threshold 0.266 (INT8 val-calibrated, FPR <= 3%): test F1 0.981 / FPR 3.0%, OOD 0.874 / 19.6%. **Latency target missed:** p50 33-45 ms on real texts (median 67 tokens), 56-60 ms at 128 tokens, ~325 ms at 512 (i5-1135G7, 2 threads, noisy). Other quantization settings (per-channel, fp32 head/embeddings, FFN-only) did not help. Scoring 10k texts on CPU takes ~80 min; `/tmp` is a 2.2 GB RAM-backed tmpfs, so clean temp copies of models. The pre-commit hook pins ruff 0.7.4 (stricter on E402 than the local ruff): run `uv run pre-commit run --all-files` before large commits. HF account for uploads: `ekfevkvk` (token in `.env`).
+
+**Current day:** Day 8 — gateway (not started). Needs: policy engine from `configs/policy.yaml`, tool-output inspection endpoint, canary enforcement on outbound calls, JSON decision log, layered detector (rules -> `OnnxGuard`). Model dir for the gateway: `data/onnx/deberta_v3_small` (or download from the HF repo). Keep the model loaded once per process; latency grows with length, so consider chunking long pages.
 
 **Blockers:** none
 
