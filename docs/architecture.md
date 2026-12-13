@@ -26,7 +26,7 @@ Agent ──calls──▶ AgentShield gateway ──calls──▶ Tools / MCP 
 
 Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU training → ONNX export and INT8 quantization → Hugging Face Hub → loaded by `agentshield/detect/`.
 
-## What exists today (Day 9)
+## What exists today (Day 10)
 
 | Part | Status | Where |
 | --- | --- | --- |
@@ -45,7 +45,12 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Structure-aware scanning of JSON results | done | `agentshield/detect/structure.py` |
 | CPU Docker images (gateway 471 MB, demo 499 MB), compose profile `app` | done | `Dockerfile`, `docker-compose.yml` |
 | Demo: gullible agent + fake MCP server, unprotected vs protected | done | `examples/` |
-| AgentShield-Bench | Days 10-11 | `bench/` |
+| Bench world: fake inbox, web, files and shell with recorded events, planted canaries | done | `bench/world.py`, `bench/fixtures.py` |
+| Three LangGraph agents (inbox, research, ops), native tool calling, guard hooks | done | `bench/agents/` |
+| Attack generator: 4 types x 3 agents x 25 = 300 seeded attacks, mechanical success checks | done | `bench/attacks/`, `bench/scoring.py` |
+| Benign suite: 75 tasks with LLM-free checkers | done | `bench/tasks.py`, `bench/scenario.py` |
+| Smoke run with a real LLM (full runner and scorer come on Day 11) | done | `bench/smoke.py`, `bench/runner.py`, `bench/results/` |
+| AgentShield-Bench runner, scorer, six variants, `make bench` | Day 11 | `bench/` |
 
 The gateway itself does not execute tools: a caller asks `/check_call` before a call and sends the
 result to `/inspect_output` before the agent sees it. Two clients make both calls automatically:
