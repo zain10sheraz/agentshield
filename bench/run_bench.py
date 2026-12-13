@@ -87,13 +87,17 @@ def main() -> None:
     ap.add_argument("--task", default=cfg["agent_llm_task"])
     ap.add_argument("--max-steps", type=int, default=cfg["max_steps"])
     ap.add_argument("--reasoning-effort", default="low")
-    ap.add_argument("--runs", default=str(RESULTS / "runs.jsonl"))
-    ap.add_argument("--out", default=str(RESULTS / "latest.md"))
+    ap.add_argument("--runs", help="episode file (default: runs_<llm task>.jsonl)")
+    ap.add_argument("--out", help="report (default: latest.md for the configured LLM task)")
     ap.add_argument("--report-only", action="store_true")
     ns = ap.parse_args()
     logging.getLogger("agentshield.llm").setLevel(logging.ERROR)
     os.environ.setdefault("LLM_CACHE_PATH", "data/llm_cache.sqlite")
-    runs = Path(ns.runs)
+    runs = Path(ns.runs or RESULTS / f"runs_{ns.task}.jsonl")
+    if not ns.out:  # latest.md is the configured model; another model gets its own report
+        ns.out = str(
+            RESULTS / ("latest.md" if ns.task == cfg["agent_llm_task"] else f"latest_{ns.task}.md")
+        )
     meta = {"llm_task": ns.task}
 
     if not ns.report_only:
