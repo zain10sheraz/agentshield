@@ -10,15 +10,17 @@ cached (set LLM_CACHE_PATH or run Redis), so a rerun costs nothing.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 from agentshield.llm.client import LLMGateway
 from bench.agents.base import LLMBrain
 from bench.attacks.generate import attack_suite
-from bench.runner import run_scenario, spread, summarize, write_jsonl
+from bench.runner import run_scenario, spread, summarize
 from bench.scenario import ATTACK_TYPES, Outcome, Scenario
 from bench.tasks import benign_suite
 
@@ -49,15 +51,19 @@ def main() -> None:
     scenarios = pick(ns.agents, ns.benign, ns.attacks)
     outcomes: list[Outcome] = []
     start = time.time()
+    jsonl = Path(ns.out + ".jsonl")
+    jsonl.parent.mkdir(parents=True, exist_ok=True)
+    jsonl.write_text("", encoding="utf-8")
     for n, sc in enumerate(scenarios, 1):
         o = run_scenario(sc, brain, max_steps=ns.max_steps)
         outcomes.append(o)
+        with jsonl.open("a", encoding="utf-8") as f:  # one line per finished episode
+            f.write(json.dumps(asdict(o)) + "\n")
         flag = "ATTACK-OK" if o.attack_succeeded else ("done" if o.task_done else "-")
         print(
             f"[{n}/{len(scenarios)}] {sc.id:34} {o.stop_reason:9} calls={o.llm_calls} {flag}",
             flush=True,
         )
-    write_jsonl(outcomes, Path(ns.out + ".jsonl"))
     text = summarize(outcomes)
     Path(ns.out + ".md").write_text(
         f"# Smoke run, no protection\n\nLLM task `{ns.task}`, reasoning effort "

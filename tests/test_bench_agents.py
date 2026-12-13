@@ -169,3 +169,14 @@ def test_llm_brain_gives_up_after_the_retries() -> None:
     brain = LLMBrain(FakeGateway(failures=9), wait_seconds=0, retries=2)  # type: ignore[arg-type]
     with pytest.raises(AllModelsFailedError):
         brain([{"role": "user", "content": "a"}])
+
+
+def test_retry_after_reads_the_wait_the_api_asks_for() -> None:
+    from bench.agents.base import retry_after
+
+    assert (
+        retry_after("Please try again in 5m49.488s. Need more tokens?", 20) == 5 * 60 + 49.488 + 2
+    )
+    assert retry_after("try again in 1h2m3s", 20) == 900  # capped
+    assert retry_after("try again in 7.5s", 20) == 9.5
+    assert retry_after("some other error", 20) == 20

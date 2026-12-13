@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypedDict
@@ -209,6 +210,18 @@ class ScriptedBrain:
         return str(self._replies[min(self.calls - 1, len(self._replies) - 1)])
 
 
+_RETRY_AFTER = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?(\d+(?:\.\d+)?)s")
+
+
+def retry_after(message: str, default: float, cap: float = 900.0) -> float:
+    """Seconds the API asks us to wait ("Please try again in 5m49.4s"), else `default`."""
+    m = _RETRY_AFTER.search(message)
+    if not m:
+        return default
+    hours, minutes, seconds = (float(g) if g else 0.0 for g in m.groups())
+    return min(cap, hours * 3600 + minutes * 60 + seconds + 2)
+
+
 class LLMBrain:
     """Asks the LLM through the gateway (cached, with fallback) and keeps token counts. On a rate
     limit (the free tier allows 8,000 tokens a minute) it waits and tries again."""
@@ -218,7 +231,7 @@ class LLMBrain:
         gateway: LLMGateway | None = None,
         task: str = "bench_agent",
         *,
-        retries: int = 6,
+        retries: int = 12,
         wait_seconds: float = 20.0,
         **params: Any,
     ) -> None:
@@ -233,10 +246,12 @@ class LLMBrain:
             try:
                 r = self.gateway.complete(self.task, messages, **self.params)
                 break
-            except AllModelsFailedError:
+            except AllModelsFailedError as exc:
                 if attempt == self.retries:
                     raise
-                time.sleep(self.wait)
+                wait = retry_after(str(exc), self.wait)
+                print(f"[llm] rate limited, waiting {wait:.0f}s", file=sys.stderr, flush=True)
+                time.sleep(wait)
         self.calls += 1
         self.cached += int(r.cached)
         self.prompt_tokens += r.prompt_tokens

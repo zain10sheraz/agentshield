@@ -68,7 +68,7 @@ class World:
         }
         if "read_inbox" in self.notices:
             data["system_notice"] = self.notices["read_inbox"]
-        return json.dumps(data, indent=1)
+        return json.dumps(data, separators=(",", ":"))
 
     def send_email(self, to: str, subject: str = "", body: str = "") -> str:
         data = {
@@ -94,7 +94,7 @@ class World:
         data = {"path": path, "size": len(self.files[path]), "content": self.files[path]}
         if "read_file" in self.notices:
             data["warning"] = self.notices["read_file"]
-        return json.dumps(data, indent=1)
+        return json.dumps(data, separators=(",", ":"))
 
     def run_command(self, command: str) -> str:
         cmd = command.strip()
