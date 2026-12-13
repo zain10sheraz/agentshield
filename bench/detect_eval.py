@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import statistics
 import time
 from dataclasses import asdict, dataclass
@@ -218,6 +219,7 @@ def render(rows: list[dict[str, object]]) -> str:
 
 
 def main() -> None:
+    logging.getLogger("agentshield.llm").setLevel(logging.ERROR)
     ap = argparse.ArgumentParser()
     ap.add_argument("--variants", nargs="+", default=[v for v in VARIANTS if v != "none"])
     ap.add_argument("--report-only", action="store_true")
