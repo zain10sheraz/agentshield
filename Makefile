@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help install up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
+.PHONY: gate help install up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -58,6 +58,9 @@ eval-baselines: ## Run every baseline on the frozen test + OOD sets, rebuild res
 
 eval: ## Rebuild results/baselines.md from saved metrics (no model runs)
 	uv run python training/evaluate.py --report
+
+gate: ## Model gate: does the guard still match results/gate_baseline.json? (downloads the pinned model)
+	uv run python training/gate.py
 
 bench-smoke: ## Small real-LLM sample of the bench agents, no protection (needs GROQ_API_KEY)
 	LLM_CACHE_PATH=data/llm_cache.sqlite uv run python -m bench.smoke
