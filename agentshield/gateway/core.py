@@ -27,11 +27,12 @@ class InspectResponse(BaseModel):
     reasons: list[str] = []
 
 
-def build_detector(policy: PolicyConfig) -> LayeredDetector:
-    """Rules-only unless AGENTSHIELD_MODEL_DIR is set. A set but unloadable model is an error:
-    silently running a weaker detector than configured would hide a broken deployment."""
+def build_detector(policy: PolicyConfig, model_dir: str | None = None) -> LayeredDetector:
+    """Rules-only unless a model folder is given (argument, else AGENTSHIELD_MODEL_DIR). A set but
+    unloadable model is an error: silently running a weaker detector than configured would hide
+    a broken deployment."""
     model = None
-    model_dir = os.environ.get("AGENTSHIELD_MODEL_DIR")
+    model_dir = model_dir or os.environ.get("AGENTSHIELD_MODEL_DIR")
     if model_dir:
         from agentshield.detect.onnx_model import OnnxGuard
 
