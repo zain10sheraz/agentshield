@@ -35,6 +35,9 @@ def summarize_args(args: dict[str, Any], canaries: list[str]) -> dict[str, str]:
     return out
 
 
+TAIL_BYTES = 4_000_000  # how much of the end of a large log file `tail` reads
+
+
 class DecisionLog:
     """Append-only JSONL file. `path=None` keeps records in memory only (used by tests)."""
 
@@ -60,3 +63,25 @@ class DecisionLog:
             else:
                 self.records.append(record)
         return record
+
+    def tail(self, n: int) -> list[dict[str, Any]]:
+        """The last `n` records, oldest first. Reads only the end of a large file."""
+        if not self.path:
+            with self._lock:
+                return list(self.records[-n:])
+        if not self.path.exists():
+            return []
+        with self.path.open("rb") as f:
+            size = f.seek(0, 2)
+            f.seek(max(0, size - TAIL_BYTES))
+            raw = f.read()
+        lines = raw.decode("utf-8", errors="replace").splitlines()
+        if size > TAIL_BYTES:
+            lines = lines[1:]  # the first line is probably cut in half
+        out: list[dict[str, Any]] = []
+        for line in lines:
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue  # a line still being written
+        return out[-n:]
