@@ -98,7 +98,11 @@ def main() -> None:
         ns.out = str(
             RESULTS / ("latest.md" if ns.task == cfg["agent_llm_task"] else f"latest_{ns.task}.md")
         )
-    meta = {"llm_task": ns.task}
+    meta = {
+        "llm_task": ns.task,
+        "target_attacks": str(ns.rounds * len(AGENTS) * len(ATTACK_TYPES)),
+        "target_benign": str(ns.benign * len(AGENTS)),
+    }
 
     if not ns.report_only:
         done = {(o.guard, o.scenario_id) for o in load_outcomes(runs)}
