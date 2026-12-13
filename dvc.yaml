@@ -52,3 +52,15 @@ stages:
     metrics:
       - data/build_stats.json:
           cache: false
+  extend_v1:
+    cmd: uv run python -m agentshield.data.v1.extend
+    deps:
+      - agentshield/data/v1
+      - data/dataset.parquet
+      - data/v1/pool_v0.jsonl
+    outs:
+      - data/dataset_v1.parquet
+      - data/v1/challenge.parquet
+    metrics:
+      - data/v1_stats.json:
+          cache: false
