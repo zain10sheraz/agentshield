@@ -7,7 +7,7 @@ default: allow
 
 # Guard-model score from which tool output counts as an injection. null = use the threshold the
 # model was calibrated with (guard.json: FPR <= 3% on validation). A number overrides it.
-injection_threshold: null
+injection_threshold: 0.95
 
 # What happens to tool output flagged as injection
 on_injection: block   # block | redact (redact removes only the flagged windows)
