@@ -83,9 +83,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rounds", type=int, default=cfg["attacks_per_agent_per_type"])
     ap.add_argument("--benign", type=int, default=cfg["benign_tasks_per_agent"])
-    ap.add_argument(
-        "--variants", nargs="+", default=[*VARIANTS, "agentshield_rules", "agentshield_outputs"]
-    )
+    ap.add_argument("--variants", nargs="+", default=list(VARIANTS))
     ap.add_argument("--task", default=cfg["agent_llm_task"])
     ap.add_argument("--max-steps", type=int, default=cfg["max_steps"])
     ap.add_argument("--reasoning-effort", default="low")
