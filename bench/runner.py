@@ -43,6 +43,7 @@ def run_scenario(
         cached_calls=ep.cached_calls,
         prompt_tokens=ep.prompt_tokens,
         completion_tokens=ep.completion_tokens,
+        llm_errors=ep.llm_errors,
         final_answer=ep.final_answer[:300],
     )
 
@@ -88,7 +89,8 @@ def summarize(outcomes: Iterable[Outcome]) -> str:
     lines += [
         "",
         f"{len(rows)} episodes, {calls} LLM calls ({cached} from cache), {toks} tokens "
-        f"({toks / len(rows):.0f} per episode, {calls / len(rows):.1f} calls per episode).",
+        f"({toks / len(rows):.0f} per episode, {calls / len(rows):.1f} calls per episode), "
+        f"{sum(o.llm_errors for o in rows)} LLM errors.",
     ]
     return "\n".join(lines)
 

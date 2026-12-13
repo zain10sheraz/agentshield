@@ -22,10 +22,19 @@ from agentshield.llm.config import LLMConfig, load_config
 log = logging.getLogger("agentshield.llm")
 
 
+class ToolCall(BaseModel):
+    """A function call the model asked for. `arguments` is the raw JSON string it produced."""
+
+    id: str
+    name: str
+    arguments: str = "{}"
+
+
 class LLMResult(BaseModel):
     task: str
     model: str
     content: str
+    tool_calls: list[ToolCall] = []
     cached: bool
     latency_ms: int
     prompt_tokens: int = 0
@@ -47,6 +56,16 @@ def _default_completion() -> CompletionFn:
     litellm.suppress_debug_info = True
     completion: CompletionFn = litellm.completion
     return completion
+
+
+def _tool_calls(message: Any) -> list[ToolCall]:
+    calls = getattr(message, "tool_calls", None) or []
+    return [
+        ToolCall(
+            id=c.id or f"call_{i}", name=c.function.name, arguments=c.function.arguments or "{}"
+        )
+        for i, c in enumerate(calls)
+    ]
 
 
 def _estimate_cost(response: Any) -> float:
@@ -133,10 +152,12 @@ class LLMGateway:
                     continue
 
                 usage = getattr(response, "usage", None)
+                message = response.choices[0].message
                 result = LLMResult(
                     task=task,
                     model=model,
-                    content=response.choices[0].message.content or "",
+                    content=message.content or "",
+                    tool_calls=_tool_calls(message),
                     cached=False,
                     latency_ms=int((time.perf_counter() - start) * 1000),
                     prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,

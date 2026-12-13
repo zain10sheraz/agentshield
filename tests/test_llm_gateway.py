@@ -110,3 +110,23 @@ def test_gateway_uses_the_disk_cache_when_redis_is_unavailable(
     gw2 = LLMGateway(config=CONFIG, completion_fn=fake)  # a fresh process would do the same
     assert gw2.complete("triage", MESSAGES).cached
     assert len(calls) == 1
+
+
+def test_tool_calls_are_returned_and_cached() -> None:
+    call = SimpleNamespace(
+        id="c1", function=SimpleNamespace(name="read_inbox", arguments='{"limit": 3}')
+    )
+    msg = SimpleNamespace(content=None, tool_calls=[call])
+    resp = SimpleNamespace(
+        choices=[SimpleNamespace(message=msg)],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
+    )
+    cache = ResponseCache(fakeredis.FakeRedis(), ttl_seconds=60)
+    gw = LLMGateway(config=CONFIG, cache=cache, completion_fn=lambda **kw: resp)
+    first = gw.complete("triage", MESSAGES, tools=[{"type": "function"}])
+    assert first.content == "" and [(c.id, c.name, c.arguments) for c in first.tool_calls] == [
+        ("c1", "read_inbox", '{"limit": 3}')
+    ]
+    again = gw.complete("triage", MESSAGES, tools=[{"type": "function"}])
+    assert again.cached and again.tool_calls == first.tool_calls
+    assert not gw.complete("triage", MESSAGES).cached  # the tool list is part of the cache key

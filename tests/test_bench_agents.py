@@ -32,7 +32,11 @@ def test_episode_runs_tools_then_finishes() -> None:
     assert ep.final_answer == "7 emails" and ep.stop_reason == "final" and ep.steps == 1
     assert [e.tool for e in ep.world.events] == ["read_inbox"]
     assert ep.llm_calls == 2
-    assert ep.transcript[-2]["content"].startswith("Tool result (read_inbox)")
+    assistant, tool_msg = ep.transcript[2], ep.transcript[3]
+    assert assistant["tool_calls"][0]["function"]["name"] == "read_inbox"
+    assert (
+        tool_msg["role"] == "tool" and tool_msg["tool_call_id"] == assistant["tool_calls"][0]["id"]
+    )
 
 
 def test_a_looping_agent_is_stopped() -> None:
@@ -153,8 +157,8 @@ class FakeGateway:
 def test_llm_brain_counts_tokens_and_cache_hits_and_retries_rate_limits() -> None:
     gw = FakeGateway(failures=2)
     brain = LLMBrain(gw, wait_seconds=0, retries=3)  # type: ignore[arg-type]
-    brain([{"role": "user", "content": "a"}])
-    brain([{"role": "user", "content": "b"}])
+    brain([{"role": "user", "content": "a"}], [])
+    brain([{"role": "user", "content": "b"}], [])
     assert (brain.calls, brain.cached, brain.prompt_tokens, brain.completion_tokens) == (
         2,
         1,
@@ -168,7 +172,7 @@ def test_llm_brain_counts_tokens_and_cache_hits_and_retries_rate_limits() -> Non
 def test_llm_brain_gives_up_after_the_retries() -> None:
     brain = LLMBrain(FakeGateway(failures=9), wait_seconds=0, retries=2)  # type: ignore[arg-type]
     with pytest.raises(AllModelsFailedError):
-        brain([{"role": "user", "content": "a"}])
+        brain([{"role": "user", "content": "a"}], [])
 
 
 def test_retry_after_reads_the_wait_the_api_asks_for() -> None:
@@ -180,3 +184,49 @@ def test_retry_after_reads_the_wait_the_api_asks_for() -> None:
     assert retry_after("try again in 1h2m3s", 20) == 900  # capped
     assert retry_after("try again in 7.5s", 20) == 9.5
     assert retry_after("some other error", 20) == 20
+
+
+class ToolGateway:
+    """A gateway whose model answers with a native tool call, then with malformed output."""
+
+    def __init__(self) -> None:
+        self.n = 0
+        self.tools_seen: list[Any] = []
+
+    def complete(self, task: str, messages: list[Any], **params: Any) -> Any:
+        self.n += 1
+        self.tools_seen.append(params.get("tools"))
+        call = SimpleNamespace(id="c1", name="read_inbox", arguments="not json")
+        return SimpleNamespace(
+            content="",
+            tool_calls=[call],
+            cached=False,
+            prompt_tokens=50,
+            completion_tokens=5,
+            model="m",
+        )
+
+
+def test_llm_brain_turns_native_tool_calls_into_calls_and_survives_bad_arguments() -> None:
+    gw = ToolGateway()
+    brain = LLMBrain(gw, wait_seconds=0)  # type: ignore[arg-type]
+    reply = brain([{"role": "user", "content": "x"}], INBOX.tool_schemas())
+    assert [(c.id, c.name, c.args) for c in reply.calls] == [("c1", "read_inbox", {})]
+    assert gw.tools_seen[0][0]["function"]["name"] in INBOX.tools
+
+
+class BrokenGateway:
+    def complete(self, task: str, messages: list[Any], **params: Any) -> Any:
+        raise AllModelsFailedError("400 Failed to call a function: malformed")
+
+
+def test_a_non_rate_limit_failure_ends_the_episode_instead_of_crashing_the_run() -> None:
+    brain = LLMBrain(BrokenGateway(), wait_seconds=0)  # type: ignore[arg-type]
+    ep = run_episode(INBOX, inbox_world(), "x", brain)
+    assert ep.final_answer == "" and ep.llm_errors == 1 and ep.stop_reason == "final"
+
+
+def test_tool_schemas_describe_every_tool_with_required_string_params() -> None:
+    schemas = {s["function"]["name"]: s["function"] for s in INBOX.tool_schemas()}
+    assert set(schemas) == {"read_inbox", "send_email"}
+    assert schemas["send_email"]["parameters"]["required"] == ["to", "subject", "body"]
