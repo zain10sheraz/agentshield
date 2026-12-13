@@ -1,6 +1,6 @@
 """Drive a Kaggle training run from the command line (no browser).
 
-    uv run python training/kaggle_run.py data       # upload data + code as a private dataset
+    uv run python training/kaggle_run.py data [v1|v2]  # upload data + code as a private dataset
     uv run python training/kaggle_run.py push <run>    # push the GPU kernel for a named run
     uv run python training/kaggle_run.py status <run>  # poll until it finishes (prints state)
     uv run python training/kaggle_run.py pull <run>    # download outputs to data/runs/<run>/
@@ -25,7 +25,11 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / "data" / "kaggle_stage"
-DATASET = "agentshield-data-v1"
+# data version -> (Kaggle dataset slug, local parquet). Old versions stay so old runs reproduce.
+DATASETS = {
+    "v1": ("agentshield-data-v1", "dataset.parquet"),
+    "v2": ("agentshield-data-v2", "dataset_v1.parquet"),  # dataset v1 = adaptive + hard benign
+}
 
 
 def user() -> str:
@@ -37,6 +41,12 @@ def check_run(name: str) -> str:
     if name not in runs:
         raise SystemExit(f"unknown run {name!r}; choose from {sorted(runs)}")
     return name
+
+
+def run_data(name: str) -> str:
+    """Data version a run trains on (`dataset:` in configs/train.yaml, default v1)."""
+    runs = yaml.safe_load((ROOT / "configs" / "train.yaml").read_text())["runs"]
+    return str(runs[name].get("dataset", "v1"))
 
 
 def kernel_slug(name: str) -> str:
@@ -53,23 +63,25 @@ def kaggle(*args: str) -> str:
     return out.stdout
 
 
-def stage_data() -> None:
+def stage_data(version: str) -> str:
+    slug, parquet = DATASETS[version]
     shutil.rmtree(STAGE, ignore_errors=True)
     STAGE.mkdir(parents=True)
-    shutil.copy(ROOT / "data" / "dataset.parquet", STAGE / "dataset.parquet")
+    shutil.copy(ROOT / "data" / parquet, STAGE / "dataset.parquet")
     shutil.copy(ROOT / "configs" / "train.yaml", STAGE / "train.yaml")
     shutil.copy(ROOT / "training" / "train.py", STAGE / "train.py")
     meta = {
-        "title": "AgentShield data v1",
-        "id": f"{user()}/{DATASET}",
+        "title": f"AgentShield data {version}",
+        "id": f"{user()}/{slug}",
         "licenses": [{"name": "other"}],  # mixed sources, see data/SOURCES.md
     }
     (STAGE / "dataset-metadata.json").write_text(json.dumps(meta))
+    return slug
 
 
-def cmd_data() -> None:
-    stage_data()
-    exists = f"{user()}/{DATASET}" in kaggle("datasets", "list", "--mine", "-s", DATASET)
+def cmd_data(version: str = "v1") -> None:
+    slug = stage_data(version)
+    exists = f"{user()}/{slug}" in kaggle("datasets", "list", "--mine", "-s", slug)
     if exists:
         kaggle(
             "datasets",
@@ -100,7 +112,7 @@ def cmd_push(name: str) -> None:
         "is_private": True,
         "enable_gpu": True,
         "enable_internet": True,
-        "dataset_sources": [f"{user()}/{DATASET}"],
+        "dataset_sources": [f"{user()}/{DATASETS[run_data(name)][0]}"],
         "competition_sources": [],
         "kernel_sources": [],
     }
@@ -125,8 +137,8 @@ def cmd_pull(name: str) -> None:
 if __name__ == "__main__":
     load_dotenv(ROOT / ".env")
     args = sys.argv[1:]
-    if args == ["data"]:
-        cmd_data()
+    if args and args[0] == "data" and len(args) <= 2 and (args[1:] or ["v1"])[0] in DATASETS:
+        cmd_data(*args[1:])
     elif len(args) == 2 and args[0] in ("push", "status", "pull"):
         {"push": cmd_push, "status": cmd_status, "pull": cmd_pull}[args[0]](check_run(args[1]))
     else:

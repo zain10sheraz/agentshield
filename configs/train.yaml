@@ -19,6 +19,10 @@ runs:
   deberta_v3_small:           # the smaller, faster candidate
     model: microsoft/deberta-v3-small
     hyperparameters: {learning_rate: 5.0e-5}
+  deberta_v3_small_v1:        # Day 13: same recipe and seed, trained on dataset v1 (data/v1_report.md)
+    model: microsoft/deberta-v3-small
+    dataset: v2               # Kaggle dataset agentshield-data-v2 = dataset_v1.parquet
+    hyperparameters: {learning_rate: 5.0e-5}
 
 hyperparameters:
   max_length: 512
