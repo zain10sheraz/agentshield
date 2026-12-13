@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -80,3 +81,32 @@ def test_raises_when_every_model_fails() -> None:
 def test_unknown_task_is_rejected() -> None:
     with pytest.raises(KeyError):
         make_gateway(FakeCompletion(set())).complete("nope", MESSAGES)
+
+
+def test_sqlite_store_caches_across_instances_and_honours_expiry(tmp_path: Path) -> None:
+    from agentshield.llm.cache import SqliteStore
+
+    path = tmp_path / "cache.sqlite"
+    SqliteStore(path).set("k", "v", ex=60)
+    assert SqliteStore(path).get("k") == "v"  # a second process/instance sees it
+    assert SqliteStore(path).get("missing") is None
+    SqliteStore(path).set("old", "v", ex=-5)
+    assert SqliteStore(path).get("old") is None  # already expired
+
+
+def test_gateway_uses_the_disk_cache_when_redis_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.setenv("LLM_CACHE_PATH", str(tmp_path / "c.sqlite"))
+    calls: list[int] = []
+
+    def fake(**kwargs: Any) -> Any:
+        calls.append(1)
+        return fake_response("hello")
+
+    gw = LLMGateway(config=CONFIG, completion_fn=fake)
+    assert not gw.complete("triage", MESSAGES).cached
+    gw2 = LLMGateway(config=CONFIG, completion_fn=fake)  # a fresh process would do the same
+    assert gw2.complete("triage", MESSAGES).cached
+    assert len(calls) == 1
