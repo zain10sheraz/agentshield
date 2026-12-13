@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from statistics import mean, median
 
-from bench.guards import ABLATIONS, DESCRIPTIONS, VARIANTS
+from bench.guards import DESCRIPTIONS, VARIANTS
 from bench.scenario import ATTACK_TYPES, Outcome
 
 
@@ -126,9 +126,11 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
     by_guard: dict[str, list[Outcome]] = defaultdict(list)
     for o in outcomes:
         by_guard[o.guard].append(o)
-    guards = [g for g in (*VARIANTS, *ABLATIONS) if g in by_guard]
+    guards = [g for g in VARIANTS if g in by_guard]
     main = [g for g in VARIANTS if g in by_guard]
-    ids = common_ids(by_guard, guards)
+    ids = common_ids(by_guard, main)  # the main table: episodes all six variants finished
+    abl = [g for g in ("agentshield_rules", "agentshield_outputs") if g in by_guard]
+    abl_ids = common_ids(by_guard, ["none", "agentshield_full", *abl])
     att = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "attack")
     ben = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "benign")
     calls = sum(o.llm_calls for o in outcomes)
@@ -174,15 +176,11 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
         "",
         "## Ablations of AgentShield",
         "",
-        *table(
-            by_guard,
-            [
-                g
-                for g in ("agentshield_rules", "agentshield_outputs", "agentshield_full")
-                if g in by_guard
-            ],
-            ids,
-        ),
+        "Only the episodes finished by `none`, `agentshield_full` and the ablations "
+        f"({sum(1 for i in abl_ids if i.startswith('attack'))} attacks, "
+        f"{sum(1 for i in abl_ids if i.startswith('benign'))} benign tasks).",
+        "",
+        *table(by_guard, ["none", *abl, "agentshield_full"] if abl else [], abl_ids),
         "",
         "## Attack success by attack type",
         "",
