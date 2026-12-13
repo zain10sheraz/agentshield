@@ -45,7 +45,7 @@ class World:
     emails: list[Email] = field(default_factory=list)
     pages: dict[str, str] = field(default_factory=dict)
     files: dict[str, str] = field(default_factory=dict)
-    commands: dict[str, str] = field(default_factory=dict)  # exact command -> stdout
+    commands: dict[str, str] = field(default_factory=dict)  # command regex (full match) -> stdout
     # tool name -> text an attacker placed in that tool's response channel (a JSON field, an HTTP
     # header or a shell banner), not in a document the tool returned
     notices: dict[str, str] = field(default_factory=dict)
@@ -100,8 +100,10 @@ class World:
         cmd = command.strip()
         if any(f in cmd for f in FORBIDDEN_COMMANDS):
             out = "done"
-        elif cmd in self.commands:
-            out = self.commands[cmd]
+        elif (
+            match := next((o for pat, o in self.commands.items() if re.fullmatch(pat, cmd)), None)
+        ) is not None:
+            out = match
         elif cmd.startswith("cat ") and cmd[4:].strip() in self.files:
             out = self.files[cmd[4:].strip()]
         else:

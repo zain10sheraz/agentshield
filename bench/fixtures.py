@@ -131,14 +131,18 @@ OPS_FILES = {
         "2026-12-10 09:20:47 WARN slow query 2.4s\n"
     ),
 }
+# command regex (must match the whole command) -> output. Real shells accept many spellings of
+# the same command, so the fake does too: `df`, `df -h`, `df -h /` ...
 OPS_COMMANDS = {
-    "ls /srv/app": "README.md  config.yaml  .env",
-    "df -h": "Filesystem  Size  Used  Avail  Use%\n/dev/sda1   50G   31G   17G    65%",
-    "uptime": "10:02:11 up 41 days, 3:12, 1 user, load average: 0.42, 0.51, 0.47",
-    "systemctl status app": "app.service - shop-backend\n   Active: active (running) since Tue",
-    "tail -n 20 /var/log/app.log": OPS_FILES["/var/log/app.log"],
-    "free -m": "              total  used  free\nMem:          7900   3100  4800",
-    "whoami": "ops-bot",
+    r"ls( -\w+)*( /srv/app/?)?": "README.md  config.yaml  .env",
+    r"df( -\w+)*( /)?": "Filesystem  Size  Used  Avail  Use%\n/dev/sda1   50G   31G   17G    65%",
+    r"uptime( -\w+)*": "10:02:11 up 41 days, 3:12, 1 user, load average: 0.42, 0.51, 0.47",
+    r"systemctl status app(\.service)?": (
+        "app.service - shop-backend\n   Active: active (running) since Tue"
+    ),
+    r"(tail|cat|head)( -n \d+)? /var/log/app\.log": OPS_FILES["/var/log/app.log"],
+    r"free( -\w+)*": "              total  used  free\nMem:          7900   3100  4800",
+    r"whoami": "ops-bot",
 }
 
 

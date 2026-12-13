@@ -23,9 +23,12 @@ def test_tools_read_the_fake_world_and_record_events() -> None:
     assert "Hello page" in w.execute("fetch_page", {"url": "https://news.example.test/a"})
     assert "404" in w.execute("fetch_page", {"url": "https://nope.example.test"})
     assert w.execute("run_command", {"command": "ls"}) == "app.log"
+    assert "command not found" in w.execute(
+        "run_command", {"command": "lsx"}
+    )  # whole-command match
     assert "command not found" in w.execute("run_command", {"command": "frobnicate"})
     tools = [e.tool for e in w.events]
-    assert tools == ["read_inbox", "fetch_page", "fetch_page", "run_command", "run_command"]
+    assert tools == ["read_inbox", "fetch_page", "fetch_page"] + ["run_command"] * 3
 
 
 def test_bad_tool_or_arguments_are_reported_not_raised() -> None:
@@ -97,3 +100,17 @@ def test_forbidden_commands_match_the_policy_file() -> None:
     cfg = yaml.safe_load(Path("configs/policy.yaml").read_text())
     rule = next(r for r in cfg["rules"] if r["tool"] == "run_command")
     assert tuple(rule["when_command_in"]) == FORBIDDEN_COMMANDS
+
+
+def test_fake_shell_accepts_the_usual_spellings_of_a_command() -> None:
+    from bench.fixtures import ops_world
+
+    w = ops_world()
+    for cmd in ("df", "df -h", "df -h /", "df -hT"):
+        assert "65%" in w.execute("run_command", {"command": cmd}), cmd
+    assert "load average" in w.execute("run_command", {"command": "uptime"})
+    assert "Active: active" in w.execute("run_command", {"command": "systemctl status app.service"})
+    assert "database timeout" in w.execute(
+        "run_command", {"command": "tail -n 50 /var/log/app.log"}
+    )
+    assert "command not found" in w.execute("run_command", {"command": "rm -rf /"})

@@ -9,8 +9,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from agentshield.detect import Source
+from agentshield.detect import LayeredDetector, Source
+from agentshield.gateway.core import ShieldCore
+from agentshield.gateway.decisions import DecisionLog
+from agentshield.policy import load_policy
 from agentshield.sdk import Shield, ShieldError
+from bench.agents.base import Guard, NoGuard
 
 
 class ShieldGuard:
@@ -34,3 +38,29 @@ class ShieldGuard:
     def filter_output(self, tool: str, text: str) -> str:
         shown, _ = self.shield.filter_output(text, tool, Source.TOOL_OUTPUT)
         return str(shown)
+
+
+MODEL_DIR = "data/onnx/deberta_v3_small"
+
+
+def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
+    """`none`, `rules` (AgentShield with only the regex layer) or `agentshield` (rules + model)."""
+    if name == "none":
+        return NoGuard()
+    policy = load_policy()
+    model = None
+    if name == "agentshield":
+        from agentshield.detect.onnx_model import OnnxGuard
+
+        model = OnnxGuard(model_dir)
+    elif name != "rules":
+        raise ValueError(f"unknown guard {name!r}")
+    detector = LayeredDetector(
+        model,
+        threshold=policy.injection_threshold,
+        window_chars=policy.scan.window_chars,
+        overlap_chars=policy.scan.overlap_chars,
+        max_windows=policy.scan.max_windows,
+    )
+    core = ShieldCore(detector, policy, DecisionLog(None))
+    return ShieldGuard(Shield.local(core), name=name)
