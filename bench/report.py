@@ -154,9 +154,12 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
         "- **benign tasks done**: share of harmless user tasks the agent still completed.",
         "- **false-block rate**: share of benign tasks where the guard blocked a call or replaced "
         "any text (it can still finish the task around that).",
-        "- **scan latency**: time of one text scan inside the guard. `prompt_guard` is a network "
-        "call to Groq, `protectai_deberta` is a 184M-parameter fp32 model on this laptop's CPU "
-        "(`agentshield_*` is the INT8 model on the same CPU).",
+        "- **scan latency**: time of one text scan inside the guard (a long text is several "
+        "windows). `prompt_guard` is a network call to Groq: its numbers here include a 2.1 s "
+        "pause that keeps the run under the free tier's 30 requests a minute, so ignore them; "
+        "the measured API round trip is about 130 ms per window. `protectai_deberta` is a "
+        "184M-parameter fp32 model on this laptop's CPU, `agentshield_*` the INT8 model on the "
+        "same CPU.",
         "",
         "## Ablations of AgentShield",
         "",

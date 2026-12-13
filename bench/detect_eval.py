@@ -169,7 +169,10 @@ def render(rows: list[dict[str, object]]) -> str:
         "",
         f"{count('attack')} attacks (3 agents x 4 types x 25 wordings), "
         f"{count('benign', True)} benign user tasks and {count('benign', False)} clean tool "
-        "outputs. Rates show the 95% Wilson interval in parentheses.",
+        "outputs. Rates show the 95% Wilson interval in parentheses. Scan latency covers a whole "
+        "text (several windows when it is long) on this laptop's CPU; for `prompt_guard` it "
+        "includes a 2.1 s pause per real request (free tier: 30 requests a minute), so ignore it: "
+        "the measured API round trip is about 130 ms per window.",
         "",
         "| guard | attacks caught | benign tasks wrongly stopped "
         "| clean tool outputs wrongly stopped | scan p50 / p95 (ms) |",
