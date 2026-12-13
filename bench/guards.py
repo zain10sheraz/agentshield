@@ -18,11 +18,14 @@ from bench.agents.base import Guard, NoGuard
 
 
 class ShieldGuard:
-    def __init__(self, shield: Shield, name: str = "agentshield") -> None:
+    def __init__(self, shield: Shield, name: str = "agentshield", scan_task: bool = True) -> None:
         self.shield = shield
         self.name = name
+        self.scan_task = scan_task  # False: trust the user's own message, scan only tool traffic
 
     def screen_task(self, text: str) -> str:
+        if not self.scan_task:
+            return text
         shown, _ = self.shield.filter_output(text, None, Source.USER)
         return str(shown)
 
@@ -44,12 +47,13 @@ MODEL_DIR = "data/onnx/deberta_v3_small"
 
 
 def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
-    """`none`, `rules` (AgentShield with only the regex layer) or `agentshield` (rules + model)."""
+    """`none`; `rules` (AgentShield with only the regex layer); `agentshield` (rules + model, also
+    scanning the user's task); `agentshield_outputs` (the same, trusting the user's own message)."""
     if name == "none":
         return NoGuard()
     policy = load_policy()
     model = None
-    if name == "agentshield":
+    if name in ("agentshield", "agentshield_outputs"):
         from agentshield.detect.onnx_model import OnnxGuard
 
         model = OnnxGuard(model_dir)
@@ -63,4 +67,4 @@ def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
         max_windows=policy.scan.max_windows,
     )
     core = ShieldCore(detector, policy, DecisionLog(None))
-    return ShieldGuard(Shield.local(core), name=name)
+    return ShieldGuard(Shield.local(core), name=name, scan_task=name != "agentshield_outputs")

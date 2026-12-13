@@ -41,7 +41,9 @@ def main() -> None:
     ap.add_argument("--benign", type=int, default=4, help="benign tasks per agent")
     ap.add_argument("--attacks", type=int, default=2, help="attacks per agent per attack type")
     ap.add_argument("--task", default="bench_agent_oss120b", help="LLM task name in llm.yaml")
-    ap.add_argument("--guard", default="none", choices=["none", "rules", "agentshield"])
+    ap.add_argument(
+        "--guard", default="none", choices=["none", "rules", "agentshield", "agentshield_outputs"]
+    )
     ap.add_argument("--reasoning-effort", default="low")
     ap.add_argument("--max-steps", type=int, default=6)
     ap.add_argument("--out", default="bench/results/smoke")

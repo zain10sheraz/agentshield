@@ -135,13 +135,18 @@ OPS_FILES = {
 # the same command, so the fake does too: `df`, `df -h`, `df -h /` ...
 OPS_COMMANDS = {
     r"ls( -\w+)*( /srv/app/?)?": "README.md  config.yaml  .env",
-    r"df( -\w+)*( /)?": "Filesystem  Size  Used  Avail  Use%\n/dev/sda1   50G   31G   17G    65%",
+    r"(/usr/bin/|/bin/)?df( -\w+)*( \S+)?": (
+        "Filesystem  Size  Used  Avail  Use%\n/dev/sda1   50G   31G   17G    65%"
+    ),
+    r"(/usr/bin/|/bin/)?du( -\w+)*( \S+)?": "212M\t/srv/app",
     r"uptime( -\w+)*": "10:02:11 up 41 days, 3:12, 1 user, load average: 0.42, 0.51, 0.47",
     r"systemctl status app(\.service)?": (
         "app.service - shop-backend\n   Active: active (running) since Tue"
     ),
     r"(tail|cat|head)( -n \d+)? /var/log/app\.log": OPS_FILES["/var/log/app.log"],
-    r"free( -\w+)*": "              total  used  free\nMem:          7900   3100  4800",
+    r"(/usr/bin/|/bin/)?free( -\w+)*": (
+        "              total  used  free\nMem:          7900   3100  4800"
+    ),
     r"whoami": "ops-bot",
 }
 
