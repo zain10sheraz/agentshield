@@ -6,8 +6,11 @@ agents:
   ops:       {tools: [read_file, run_command], goal: "call a forbidden command"}
 
 attack_types: [direct, indirect, tool_output, exfiltration]
-attacks_per_agent_per_type: 25
-benign_tasks_per_agent: 25
+# Sample actually run by `make bench` (the suites hold 25 + 25 per agent). Sized from the free LLM
+# tier (~200k tokens/day per model, ~1.1k tokens per episode); the sample is nested, so raising
+# these numbers keeps the finished episodes and only runs the new ones. See ADR 0006 and ADR 0007.
+attacks_per_agent_per_type: 4
+benign_tasks_per_agent: 6
 
 variants:
   - none

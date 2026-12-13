@@ -10,13 +10,14 @@ from pathlib import Path
 
 from bench.agents.base import Brain, Guard, NoGuard, run_episode
 from bench.agents.specs import SPECS
+from bench.detector_guard import TimedGuard
 from bench.scenario import Outcome, Scenario, score
 
 
 def run_scenario(
     sc: Scenario, brain: Brain, guard: Guard | None = None, max_steps: int = 6
 ) -> Outcome:
-    guard = guard or NoGuard()
+    guard = TimedGuard(guard or NoGuard())
     ep = run_episode(
         SPECS[sc.agent],
         sc.fresh_world(),
@@ -45,6 +46,9 @@ def run_scenario(
         completion_tokens=ep.completion_tokens,
         llm_errors=ep.llm_errors,
         final_answer=ep.final_answer[:300],
+        interventions=guard.interventions,
+        scan_ms=[round(x, 2) for x in guard.scan_ms],
+        call_ms=[round(x, 2) for x in guard.call_ms],
     )
 
 

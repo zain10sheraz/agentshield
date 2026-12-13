@@ -43,3 +43,8 @@ tasks:
   bench_agent_oss20b:
     models:
       - groq/openai/gpt-oss-20b
+  # Meta Prompt Guard 2 (86M classifier) as a benchmark baseline. The reply is the injection
+  # probability. 14,400 requests/day on the free tier (13 Dec 2026).
+  prompt_guard:
+    models:
+      - groq/meta-llama/llama-prompt-guard-2-86m

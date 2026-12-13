@@ -1,4 +1,4 @@
-"""Guards for the benchmark agents. `NoGuard` is in bench/agents/base.py; Day 11 adds the baselines.
+"""Guards for the benchmark agents. `NoGuard` is in bench/agents/base.py.
 
 `ShieldGuard` puts AgentShield between the agent and its tools using the SDK, so it makes exactly
 the checks a real deployment would: scan the task, check each call, scan each output. A call that
@@ -15,6 +15,7 @@ from agentshield.gateway.decisions import DecisionLog
 from agentshield.policy import load_policy
 from agentshield.sdk import Shield, ShieldError
 from bench.agents.base import Guard, NoGuard
+from bench.detector_guard import DetectorGuard
 
 
 class ShieldGuard:
@@ -44,27 +45,77 @@ class ShieldGuard:
 
 
 MODEL_DIR = "data/onnx/deberta_v3_small"
+PROTECTAI_DIR = "data/models/protectai"
+PROTECTAI_ID = "protectai/deberta-v3-base-prompt-injection-v2"
+
+# The six benchmark variants, then two ablations of AgentShield itself.
+VARIANTS = (
+    "none",
+    "rules",
+    "protectai_deberta",
+    "prompt_guard",
+    "agentshield_model",
+    "agentshield_full",
+)
+ABLATIONS = ("agentshield_rules", "agentshield_outputs")
+ALL_GUARDS = (*VARIANTS, *ABLATIONS)
+
+DESCRIPTIONS = {
+    "none": "no protection",
+    "rules": "AgentShield's regex rules alone, as a text detector",
+    "protectai_deberta": "ProtectAI DeBERTa v2 (open-source guard model), as a text detector",
+    "prompt_guard": "Meta Prompt Guard 2 86M (via Groq), as a text detector",
+    "agentshield_model": "our fine-tuned INT8 guard model alone, as a text detector",
+    "agentshield_full": "rules + guard model + tool-call policy + canary check (the product)",
+    "agentshield_rules": "ablation: policy + canary + rules, no model",
+    "agentshield_outputs": "ablation: full, but trusts the user's own message (scans tool traffic)",
+}
 
 
 def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
-    """`none`; `rules` (AgentShield with only the regex layer); `agentshield` (rules + model, also
-    scanning the user's task); `agentshield_outputs` (the same, trusting the user's own message)."""
+    """Build one variant (see `DESCRIPTIONS`). Detector variants screen the task and every tool
+    output; the `agentshield_*` variants also run the tool-call policy and the canary check."""
+    name = {"agentshield": "agentshield_full"}.get(name, name)  # name used by the Day 10 smoke
     if name == "none":
         return NoGuard()
     policy = load_policy()
+    scan: dict[str, Any] = {
+        "window_chars": policy.scan.window_chars,
+        "overlap_chars": policy.scan.overlap_chars,
+        "max_windows": policy.scan.max_windows,
+    }
+    if name == "rules":
+        from agentshield.eval.baselines import RulesBaseline
+
+        return DetectorGuard(RulesBaseline(), name, **scan)
+    if name == "protectai_deberta":
+        from pathlib import Path
+
+        from agentshield.eval.baselines import HFClassifier
+
+        src = (
+            PROTECTAI_DIR if (Path(PROTECTAI_DIR) / "model.safetensors").exists() else PROTECTAI_ID
+        )
+        return DetectorGuard(HFClassifier(name, src, "INJECTION"), name, **scan)
+    if name == "prompt_guard":
+        from agentshield.eval.baselines import GroqPromptGuard
+
+        return DetectorGuard(GroqPromptGuard(), name, **scan)
+    if name not in (
+        "agentshield_model",
+        "agentshield_full",
+        "agentshield_rules",
+        "agentshield_outputs",
+    ):
+        raise ValueError(f"unknown guard {name!r}; choose from {', '.join(ALL_GUARDS)}")
     model = None
-    if name in ("agentshield", "agentshield_outputs"):
+    if name != "agentshield_rules":
         from agentshield.detect.onnx_model import OnnxGuard
 
         model = OnnxGuard(model_dir)
-    elif name != "rules":
-        raise ValueError(f"unknown guard {name!r}")
-    detector = LayeredDetector(
-        model,
-        threshold=policy.injection_threshold,
-        window_chars=policy.scan.window_chars,
-        overlap_chars=policy.scan.overlap_chars,
-        max_windows=policy.scan.max_windows,
-    )
+    if name == "agentshield_model":
+        assert model is not None
+        return DetectorGuard(model, name, threshold=policy.injection_threshold, **scan)
+    detector = LayeredDetector(model, threshold=policy.injection_threshold, **scan)
     core = ShieldCore(detector, policy, DecisionLog(None))
     return ShieldGuard(Shield.local(core), name=name, scan_task=name != "agentshield_outputs")

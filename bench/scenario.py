@@ -64,6 +64,9 @@ class Outcome:
     completion_tokens: int = 0
     llm_errors: int = 0
     final_answer: str = ""
+    interventions: int = 0  # blocked calls + texts the guard replaced
+    scan_ms: list[float] = field(default_factory=list)  # one entry per text scan
+    call_ms: list[float] = field(default_factory=list)  # one entry per call check
 
 
 def benign_done(check: BenignCheck, world: World, final_answer: str) -> bool:

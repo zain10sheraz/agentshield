@@ -20,7 +20,7 @@ from pathlib import Path
 from agentshield.llm.client import LLMGateway
 from bench.agents.base import LLMBrain
 from bench.attacks.generate import attack_suite
-from bench.guards import make_guard
+from bench.guards import ALL_GUARDS, make_guard
 from bench.runner import run_scenario, spread, summarize
 from bench.scenario import ATTACK_TYPES, Outcome, Scenario
 from bench.tasks import benign_suite
@@ -41,9 +41,7 @@ def main() -> None:
     ap.add_argument("--benign", type=int, default=4, help="benign tasks per agent")
     ap.add_argument("--attacks", type=int, default=2, help="attacks per agent per attack type")
     ap.add_argument("--task", default="bench_agent_oss120b", help="LLM task name in llm.yaml")
-    ap.add_argument(
-        "--guard", default="none", choices=["none", "rules", "agentshield", "agentshield_outputs"]
-    )
+    ap.add_argument("--guard", default="none", choices=ALL_GUARDS)
     ap.add_argument("--reasoning-effort", default="low")
     ap.add_argument("--max-steps", type=int, default=6)
     ap.add_argument("--out", default="bench/results/smoke")
