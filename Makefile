@@ -43,7 +43,7 @@ lint: ## Lint and format check
 	uv run ruff format --check .
 
 typecheck: ## Type check
-	uv run mypy agentshield
+	uv run mypy agentshield bench
 
 check: lint typecheck test ## Everything CI runs
 

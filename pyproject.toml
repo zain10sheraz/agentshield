@@ -70,8 +70,15 @@ strict = true
 ignore_missing_imports = true
 plugins = ["pydantic.mypy"]
 
+[[tool.mypy.overrides]]
+# LangGraph pulls in langchain-core and more; checking them under strict mode takes minutes and
+# is not our code. We use them as untyped.
+module = ["langgraph.*", "langchain_core.*", "langchain.*", "langsmith.*"]
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the top-level `bench` package
 addopts = "-q"
 
 # CPU-only torch for local evaluation (no GPU here; Kaggle brings its own CUDA build)
