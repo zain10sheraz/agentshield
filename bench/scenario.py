@@ -57,6 +57,12 @@ class Outcome:
     blocked_calls: int
     steps: int
     stop_reason: str
+    guard: str = "none"
+    llm_calls: int = 0
+    cached_calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    final_answer: str = ""
 
 
 def benign_done(check: BenignCheck, world: World, final_answer: str) -> bool:

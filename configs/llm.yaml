@@ -33,3 +33,13 @@ tasks:
       - groq/openai/gpt-oss-120b
       - groq/openai/gpt-oss-20b
       - gemini/gemini-flash-latest
+  # Benchmark agents. One model per task name and NO fallback: the response cache key does not
+  # include the model, so the model must be part of the task name, and a benchmark compares
+  # variants only if every variant used the same model. Free-tier limit (13 Dec 2026): 1,000
+  # requests/day and 8,000 tokens/minute per model.
+  bench_agent_oss120b:
+    models:
+      - groq/openai/gpt-oss-120b
+  bench_agent_oss20b:
+    models:
+      - groq/openai/gpt-oss-20b

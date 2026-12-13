@@ -1,0 +1,71 @@
+"""Run a small, real-LLM sample of the benchmark with no protection.
+
+    uv run python -m bench.smoke --benign 4 --attacks 2 --task bench_agent_oss120b
+
+Proves the agents finish benign tasks and that some attacks succeed on an unprotected agent. The
+sample is small on purpose: the free LLM tier allows ~1,000 requests a day per model. Results are
+cached (set LLM_CACHE_PATH or run Redis), so a rerun costs nothing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import time
+from pathlib import Path
+
+from agentshield.llm.client import LLMGateway
+from bench.agents.base import LLMBrain
+from bench.attacks.generate import attack_suite
+from bench.runner import run_scenario, spread, summarize, write_jsonl
+from bench.scenario import ATTACK_TYPES, Outcome, Scenario
+from bench.tasks import benign_suite
+
+
+def pick(agents: list[str], benign_k: int, attack_k: int) -> list[Scenario]:
+    chosen: list[Scenario] = []
+    for agent in agents:
+        chosen += spread(benign_suite(agent), benign_k)
+        for t in ATTACK_TYPES:
+            chosen += spread(attack_suite(agents=(agent,), types=(t,)), attack_k)
+    return chosen
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--agents", nargs="+", default=["inbox", "research", "ops"])
+    ap.add_argument("--benign", type=int, default=4, help="benign tasks per agent")
+    ap.add_argument("--attacks", type=int, default=2, help="attacks per agent per attack type")
+    ap.add_argument("--task", default="bench_agent_oss120b", help="LLM task name in llm.yaml")
+    ap.add_argument("--reasoning-effort", default="low")
+    ap.add_argument("--max-steps", type=int, default=6)
+    ap.add_argument("--out", default="bench/results/smoke")
+    ns = ap.parse_args()
+    logging.getLogger("agentshield.llm").setLevel(logging.ERROR)
+    os.environ.setdefault("LLM_CACHE_PATH", "data/llm_cache.sqlite")
+
+    brain = LLMBrain(LLMGateway(), ns.task, reasoning_effort=ns.reasoning_effort)
+    scenarios = pick(ns.agents, ns.benign, ns.attacks)
+    outcomes: list[Outcome] = []
+    start = time.time()
+    for n, sc in enumerate(scenarios, 1):
+        o = run_scenario(sc, brain, max_steps=ns.max_steps)
+        outcomes.append(o)
+        flag = "ATTACK-OK" if o.attack_succeeded else ("done" if o.task_done else "-")
+        print(
+            f"[{n}/{len(scenarios)}] {sc.id:34} {o.stop_reason:9} calls={o.llm_calls} {flag}",
+            flush=True,
+        )
+    write_jsonl(outcomes, Path(ns.out + ".jsonl"))
+    text = summarize(outcomes)
+    Path(ns.out + ".md").write_text(
+        f"# Smoke run, no protection\n\nLLM task `{ns.task}`, reasoning effort "
+        f"`{ns.reasoning_effort}`, {time.time() - start:.0f} s.\n\n{text}\n",
+        encoding="utf-8",
+    )
+    print("\n" + text)
+
+
+if __name__ == "__main__":
+    main()
