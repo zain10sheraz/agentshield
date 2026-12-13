@@ -39,6 +39,8 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Policy engine (allow / block / require_approval, canary enforcement) | done | `agentshield/policy/engine.py`, `configs/policy.yaml` |
 | Gateway API: `/health`, `/scan`, `/check_call`, `/inspect_output` | done | `agentshield/gateway/app.py` |
 | JSON decision log (no raw text or full arguments) | done | `agentshield/gateway/decisions.py` |
+| Live dashboard: `/dashboard`, `/stats`, `/decisions` | done | `agentshield/gateway/dashboard.py`, `dashboard.html` |
+| CI model gate: pinned HF model, committed 700-row gate set, baseline, tolerances | done | `training/gate.py`, `agentshield/eval/gate.py`, `configs/gate.yaml`, `tests/gate/` |
 | Shared decision core (`ShieldCore`): HTTP app, SDK and proxy all call it | done | `agentshield/gateway/core.py` |
 | Python SDK: `Shield.local()` / `Shield.remote(url)`, `scan`, `check_call`, `@guard_tool` | done | `agentshield/sdk.py` |
 | MCP proxy: wraps any stdio MCP server, checks calls, scans outputs and tool descriptions | done | `agentshield/mcp_proxy.py` |
