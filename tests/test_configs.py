@@ -81,3 +81,9 @@ def test_every_train_run_names_a_model() -> None:
     train = _load("train.yaml")
     assert train["default_run"] in train["runs"]
     assert all("model" in r for r in train["runs"].values())
+
+
+def test_bench_agent_llm_task_exists_and_is_pinned_to_one_model() -> None:
+    task = _load("bench.yaml")["agent_llm_task"]
+    models = _load("llm.yaml")["tasks"][task]["models"]
+    assert len(models) == 1, "no fallback: every variant must use the same model"
