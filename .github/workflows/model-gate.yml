@@ -1,18 +1,37 @@
-# Day 12: evaluates the current guard model on the frozen test set and fails the PR
-# if F1 drops or the false-positive rate rises past configs/train.yaml targets.
+# Model gate: scores the guard on the committed gate set (a sample of the frozen test and OOD
+# splits) through the gateway's own detector and fails the PR if F1 drops or the false-positive
+# rate rises beyond configs/gate.yaml. The model is the pinned revision on the Hugging Face Hub.
+# After an intended, reviewed change: `uv run python training/gate.py --update-baseline`.
 name: Model gate
 
 on:
   pull_request:
     paths:
       - "agentshield/detect/**"
+      - "agentshield/policy/**"
+      - "agentshield/eval/**"
+      - "agentshield/gateway/core.py"
       - "training/**"
       - "configs/**"
+      - "tests/gate/**"
+      - "results/gate_baseline.json"
+      - ".github/workflows/model-gate.yml"
+  workflow_dispatch:
 
 jobs:
   model-gate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder until Day 12
-        run: echo "Model gate is wired up on Day 12."
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --extra serve
+      - name: Cache the pinned model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-guard-${{ hashFiles('configs/gate.yaml') }}
+      - name: Gate
+        run: uv run python training/gate.py

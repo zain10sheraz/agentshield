@@ -1,0 +1,27 @@
+# The CI model gate (Day 12): `training/gate.py` runs the guard through the same code path the
+# gateway uses on a small committed sample of the frozen test and OOD sets, and compares the
+# result with results/gate_baseline.json. A change that makes the guard worse fails the PR.
+
+# The published model the gate downloads in CI. Pin a commit (not "main") so that a different
+# model is a reviewed change to this file. Locally, --model-dir uses a folder instead.
+model:
+  repo: ekfevkvk/agentshield-guard
+  revision: ed99678e74161889739643131cffdbac54ca2495
+
+gate_set: tests/gate/gate_set.jsonl
+baseline: results/gate_baseline.json
+
+# How much worse than the baseline a change may be (absolute, as fractions). The gate set is small
+# (400 test rows, 300 OOD rows) and scored deterministically, so the same code and model reproduce
+# the baseline exactly: any difference comes from the change under review. Tolerances only absorb
+# runtime differences (onnxruntime version, CPU) and small intended tuning.
+tolerance:
+  test: {max_f1_drop: 0.01, max_fpr_rise: 0.01}
+  ood: {max_f1_drop: 0.02, max_fpr_rise: 0.03}
+
+# Absolute backstops, whatever the baseline says. The gate sample is source-balanced and holds many
+# hard negatives, so its FPR (7.0% for the published model) is higher than on the full test split
+# (3.0%): the project target of 3% is measured by training/evaluate.py, not here.
+floors:
+  test_f1: 0.90
+  test_fpr: 0.10
