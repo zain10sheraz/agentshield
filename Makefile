@@ -62,8 +62,8 @@ eval: ## Rebuild results/baselines.md from saved metrics (no model runs)
 bench-smoke: ## Small real-LLM sample of the bench agents, no protection (needs GROQ_API_KEY)
 	LLM_CACHE_PATH=data/llm_cache.sqlite uv run python -m bench.smoke
 
-bench: ## Run AgentShield-Bench  (Day 11)
-	@echo "Benchmark arrives on Day 11"
+bench: ## Run AgentShield-Bench (all variants, resumable) and write bench/results/latest.md
+	LLM_CACHE_PATH=data/llm_cache.sqlite uv run python -m bench.run_bench
 
 clean: ## Remove caches
 	rm -rf .pytest_cache .mypy_cache .ruff_cache
