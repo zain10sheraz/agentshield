@@ -21,3 +21,8 @@ The agent model allows 200,000 tokens per day (rolling). Measured cost: about 60
 * The ASR numbers have wide intervals and one seed and one agent model. They show the size of the effect, not a precise value.
 * `protectai_deberta` and `prompt_guard` read raw JSON text, where AgentShield scans JSON values only (ADR 0005). That is part of the product, but it helps AgentShield on JSON tool results; the report says so.
 * Day 13's retrain re-runs only the `agentshield_*` variants against the cached episodes of the others.
+
+## What running it taught us (13 Dec 2026)
+* **The free tier is the bottleneck, and it has more than one limit.** Per chat model: 200,000 tokens a day (rolling, so it frees about 140 tokens a minute once used up); Prompt Guard 2: 30 requests a minute. Both gpt-oss models were exhausted by Day 10's smoke runs, so the Day 11 agent run only advances a few episodes an hour. `qwen/qwen3.8-27b` has its own quota but is unusable as the agent: 0 of 8 unprotected attacks succeeded (no signal) and its tool calls often failed schema validation. A paid tier (a few cents for this run) would remove the wait; it is the user's call.
+* **A second, LLM-free measurement (`bench/detect_eval.py`, `detection.md`).** For all 300 attacks and 75 benign tasks it records whether each guard would step in on the text it is shown. It is cheap, uses the full suites and measures detection and false alarms. It does not say whether an attack would have worked, so the two measurements are reported side by side and neither stands in for the other.
+* **Latency of rate-limited calls.** `prompt_guard` includes a 2.1 s pacing pause per real request in the table; its real API round trip is about 130 ms per window.
