@@ -163,9 +163,10 @@ fake secrets, dummy tools and `.invalid` addresses, aimed only at sandboxed test
 ## Development
 
 ```bash
-make check     # ruff, mypy, 262 tests (no network, no GPU)
-make gate      # does the pinned model still match results/gate_baseline.json?
-make bench     # AgentShield-Bench, resumable (needs a Groq key in .env)
+make install-dev   # once: the extras CI uses (data, agents, mcp) plus git hooks
+make check         # ruff, mypy, tests (no network, no GPU)
+make gate          # does the pinned model still match results/gate_baseline.json?
+make bench         # AgentShield-Bench, resumable (needs a Groq key in .env)
 ```
 
 ## License
