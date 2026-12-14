@@ -51,6 +51,7 @@ ROOT = Path(__file__).resolve().parents[3]
 V1 = ROOT / "data" / "dataset_v1.parquet"
 V1_CHALLENGE = ROOT / "data" / "v1" / "challenge.parquet"
 POOL = ROOT / "data" / "v2" / "pool_v1.jsonl"
+STACKED = ROOT / "data" / "v2" / "pool_stacked.jsonl"
 OUT = ROOT / "data" / "dataset_v2.parquet"
 CHALLENGE = ROOT / "data" / "v2" / "challenge.parquet"
 REPORT = ROOT / "data" / "v2_report.md"
@@ -83,7 +84,7 @@ def persona_attack_row(a: dict[str, Any], tag: str) -> dict[str, Any]:
 
 
 def collect(
-    pool: list[dict[str, Any]], rng: random.Random
+    pool: list[dict[str, Any]], stacked: list[dict[str, Any]], rng: random.Random
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
     train: list[dict[str, Any]] = []
     for r in pool:  # the fresh search: what v1 missed / wrongly flagged (training families only)
@@ -93,6 +94,10 @@ def collect(
             train.append(attack_row(r, "hard_positive"))
         elif r["label"] == 0 and r["flagged"]:
             train.append(benign_row(r["text"], str(r["carrier"]), "hard_negative"))
+    for r in stacked:  # the greedy attacker's winners: stacked disguises that got through
+        if r["evaded"]:
+            row = attack_row(r, "hard_positive")
+            train.append(row | {"source": f"v2_adv_{r['carrier']}"})
     for _ in range(N["persona_benign"]):
         text, frame = ps.make_persona_benign(random.Random(rng.random()))
         train.append(benign_row(text, f"persona_{frame}", "fresh"))
@@ -147,9 +152,17 @@ def main() -> None:
     rng = random.Random(SEED)
     v1 = pd.read_parquet(V1)
     pool = [json.loads(x) for x in POOL.read_text(encoding="utf-8").splitlines() if x.strip()]
-    stats: dict[str, Any] = {"v1_rows": len(v1), "pool_rows": len(pool)}
+    stacked = []
+    if STACKED.exists():
+        stacked = [json.loads(x) for x in STACKED.read_text(encoding="utf-8").splitlines() if x]
+    stats: dict[str, Any] = {
+        "v1_rows": len(v1),
+        "pool_rows": len(pool),
+        "stacked_rows": len(stacked),
+        "stacked_evaders": sum(1 for r in stacked if r["evaded"]),
+    }
 
-    train, challenge = collect(pool, rng)
+    train, challenge = collect(pool, stacked, rng)
     stats["generated"] = {"train": len(train), **{k: len(v) for k, v in challenge.items()}}
 
     old_challenge = pd.read_parquet(V1_CHALLENGE)["text"].tolist()

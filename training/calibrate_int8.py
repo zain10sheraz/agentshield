@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from agentshield.detect.onnx_model import OnnxGuard  # noqa: E402
 from agentshield.eval.metrics import threshold_for_fpr  # noqa: E402
 
-PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet"}
+PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet", "v3": "dataset_v2.parquet"}
 
 
 def main() -> None:
