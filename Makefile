@@ -1,7 +1,8 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
+MODEL_DIR ?= data/models/agentshield-guard
 
-.PHONY: gate help install up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
+.PHONY: model gate help install up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -16,7 +17,7 @@ up: ## Start core services (Redis for the LLM cache)
 down: ## Stop everything (do this before switching to AutoSRE)
 	$(COMPOSE) --profile core --profile app down
 
-up-app: ## Build and start the gateway container on :8080 (profile app, needs data/onnx/deberta_v3_small)
+up-app: ## Build and start the gateway container on :8080 (profile app, needs `make model` first)
 	mkdir -p data/gateway-logs && chmod 777 data/gateway-logs
 	$(COMPOSE) --profile app up -d --build gateway
 
@@ -26,8 +27,11 @@ docker-demo: ## Run the demo agent (MCP + proxy) against the gateway container
 serve: ## Run the gateway locally on :8080 (rules-only detector)
 	uv run uvicorn agentshield.gateway.app:app --reload --port 8080
 
-serve-model: ## Run the gateway on :8080 with the INT8 guard model (needs data/onnx/deberta_v3_small)
-	AGENTSHIELD_MODEL_DIR=data/onnx/deberta_v3_small uv run uvicorn agentshield.gateway.app:app --port 8080
+model: ## Download the guard model at the pinned Hugging Face revision (172 MB)
+	uv run python scripts/get_model.py --dest $(MODEL_DIR)
+
+serve-model: ## Run the gateway + web UI on :8080 with the INT8 guard model (needs `make model`)
+	AGENTSHIELD_MODEL_DIR=$(MODEL_DIR) uv run uvicorn agentshield.gateway.app:app --port 8080
 
 gateway-demo: ## Send poisoned/normal pages and risky tool calls to a running gateway (make serve-model)
 	uv run python scripts/gateway_demo.py
