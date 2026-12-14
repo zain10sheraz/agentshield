@@ -144,7 +144,8 @@ broke each day, [`docs/learning/`](docs/learning/) explains each design in plain
 
 1. **Data**: 10 public sources (licences in [`data/SOURCES.md`](data/SOURCES.md)) plus generated text,
    deduplicated across splits; frozen test and out-of-distribution sets with committed hashes
-   ([dataset card](data/DATASET_CARD.md)).
+   ([dataset card](data/DATASET_CARD.md); the rows we generated ourselves, 11.8k plus the 2k challenge
+   rows, are on the [Hugging Face Hub](https://huggingface.co/datasets/ekfevkvk/agentshield-data)).
 2. **Baselines first**: regex rules (test F1 0.39), ProtectAI DeBERTa and a zero-shot LLM judge before training.
 3. **Training**: ModernBERT vs DeBERTa-v3-small on free Kaggle GPUs; DeBERTa chosen, then ONNX and INT8
    (-0.5 F1 on test, more on OOD).
@@ -162,12 +163,14 @@ fake secrets, dummy tools and `.invalid` addresses, aimed only at sandboxed test
 ## Development
 
 ```bash
-make check     # ruff, mypy, 262 tests (no network, no GPU)
-make gate      # does the pinned model still match results/gate_baseline.json?
-make bench     # AgentShield-Bench, resumable (needs a Groq key in .env)
+make install-dev   # once: the extras CI uses (data, agents, mcp) plus git hooks
+make check         # ruff, mypy, tests (no network, no GPU)
+make gate          # does the pinned model still match results/gate_baseline.json?
+make bench         # AgentShield-Bench, resumable (needs a Groq key in .env)
 ```
 
 ## License
 
 MIT. Public training sources keep their own licences; two (Dolly, SQuAD) are CC-BY-SA, see the
-[dataset card](data/DATASET_CARD.md).
+[dataset card](data/DATASET_CARD.md); only the rows without third-party text are published
+on the Hub.

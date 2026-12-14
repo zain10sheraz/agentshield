@@ -66,7 +66,7 @@ and LLM-generated rows) and 10,302 rows from code generators (`agentshield/data/
 
 Everything is deduplicated (exact, near-duplicate) and split by duplicate cluster; the frozen
 test (3,709) and OOD (2,676) sets are byte-identical to v0's. The generated rows are templated:
-they teach styles, not the open web. Dataset card: `data/DATASET_CARD.md` in the repo. Three
+they teach styles, not the open web. Dataset card: `data/DATASET_CARD.md` in the repo; our generated rows are at https://huggingface.co/datasets/ekfevkvk/agentshield-data. Three
 sources (`lakera_gandalf`, `deepset`, `jackhhao_jailbreak`) stay held out as the OOD set. Trained
 like v0 (3 epochs, lr 5e-5, effective batch 32, max length 512, seed 42; 26 min on two T4s), then
 exported to ONNX and INT8-quantized. The threshold 0.0446 is the smallest with FPR <= 3% on a

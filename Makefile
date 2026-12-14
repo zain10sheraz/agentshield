@@ -2,13 +2,17 @@
 COMPOSE := docker compose
 MODEL_DIR ?= data/models/agentshield-guard
 
-.PHONY: model gate help install up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
+.PHONY: model gate help install install-dev up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 install: ## Install Python deps and git hooks
 	uv sync
+	uv run pre-commit install
+
+install-dev: ## Install everything `make check` needs (same extras as CI) and the git hooks
+	uv sync --extra data --extra agents --extra mcp
 	uv run pre-commit install
 
 up: ## Start core services (Redis for the LLM cache)
