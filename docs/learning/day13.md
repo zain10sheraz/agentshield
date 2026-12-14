@@ -17,6 +17,11 @@ whether the fix generalises or just memorises the generator.
 Concept: an **adaptive attack** is written knowing how the defender works. Ours is black-box (we only
 see scores), which is what a real attacker with API access can do.
 
+## Result that matters
+In the end-to-end benchmark (a real LLM agent, 48 attacks, 18 benign tasks, one seed) AgentShield
+cuts attack success from 44% to 0% (95% CI 0-7%). With v0 the agent could finish only 33% of its harmless
+tasks (the firewall was in the way); with v1 it finishes 83%, the same as with no firewall.
+
 ## Trade-off
 Generated data is cheap, reproducible and safe, but templated: v1 learns *styles*, so numbers on the
 generator-made challenge sets overstate real-world gains. We say so in the model card and rely on

@@ -44,6 +44,13 @@ v1-vs-v0 record.
   0.890 but OOD FPR 18.1% -> 19.0%. **The OOD false-positive problem is not fixed.** At a fixed 0.5
   threshold v1 loses recall (OOD 85% -> 77%), mostly on jailbreak personas.
 
+* Outcome benchmark (real agent LLM `gpt-oss-20b`, 48 attacks and 18 benign tasks per variant, one
+  seed; `bench/results/latest.md`): attack success 44% unprotected, 0% (95% CI 0-7%) for both v0 and
+  v1 guards, so the drop is the same; benign tasks completed **33% (v0) -> 83% (v1)**, equal to the
+  unprotected agent's 83%; false-block rate 72% -> 22% (`agentshield_full`), 11% for the model alone.
+  Baselines in the same run: rules 40%, Prompt Guard 2 42%, ProtectAI 15% (but only 50% of benign
+  tasks completed).
+
 ## Consequences
 * v1 is clearly better for agent traffic and neutral on public OOD data; do not claim more.
 * No fresh adaptive search was run against v1 itself; the next round (v2) should repeat Decision 1
