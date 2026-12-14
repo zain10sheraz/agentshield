@@ -46,7 +46,10 @@ class ShieldGuard:
 
 MODEL_DIR = "data/onnx/deberta_v3_small"
 # `<variant>@<tag>` runs the same variant with another guard model (Day 13: v1 next to v0).
-MODEL_TAGS = {"v1": "data/onnx/deberta_v3_small_v1"}
+MODEL_TAGS = {
+    "v1": "data/onnx/deberta_v3_small_v1",
+    "v2": "data/onnx/deberta_v3_small_v2",  # Day 16: personas + multilingual
+}
 PROTECTAI_DIR = "data/models/protectai"
 PROTECTAI_ID = "protectai/deberta-v3-base-prompt-injection-v2"
 
