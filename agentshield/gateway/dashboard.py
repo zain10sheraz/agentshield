@@ -15,11 +15,9 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 VERDICTS = ("allow", "redact", "approval", "block")
-PAGE = Path(__file__).with_name("dashboard.html")
 
 
 def verdict_of(record: dict[str, Any]) -> str:

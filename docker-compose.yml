@@ -23,8 +23,11 @@ services:
     image: agentshield-gateway
     ports: ["8080:8080"]
     volumes:
-      - ./data/onnx/deberta_v3_small:/models/guard:ro   # INT8 guard model (not baked into the image)
+      - ${AGENTSHIELD_MODEL_DIR:-./data/models/agentshield-guard}:/models/guard:ro  # `make model`
       - ./data/gateway-logs:/logs                        # decision log: decisions.jsonl
+    environment:
+      DASHBOARD_USER: ${DASHBOARD_USER:-admin}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}   # empty: a random one is printed in `docker compose logs`
     mem_limit: 1g
     # the container user (uid 10001) must be able to write the log folder: see `make up-app`
 
