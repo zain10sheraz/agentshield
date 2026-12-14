@@ -1,6 +1,7 @@
 """Score val/test/ood with the INT8 ONNX model, so it can be compared with the PyTorch scores.
 
     uv run python training/score_onnx.py deberta_v3_small
+    uv run python training/score_onnx.py deberta_v3_small_v1 --splits test ood
 
 Writes data/runs/<run>_int8/trained_<run>_int8_<split>.parquet (columns h, score), the same format
 as the scores computed on Kaggle, so training/evaluate.py and training/analyze.py can read them
@@ -13,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -21,14 +23,20 @@ from agentshield.data.schema import text_hash  # noqa: E402
 from agentshield.detect.onnx_model import OnnxGuard  # noqa: E402
 
 CHUNK = 256
+PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet"}  # see training/kaggle_run.py
 
 
-def main(run: str) -> None:
+def main(run: str, splits: tuple[str, ...] = ("val", "test", "ood")) -> None:
     guard = OnnxGuard(ROOT / "data" / "onnx" / run)
-    df = pd.read_parquet(ROOT / "data" / "dataset.parquet")
+    version = str(
+        yaml.safe_load((ROOT / "configs" / "train.yaml").read_text())["runs"][run].get(
+            "dataset", "v1"
+        )
+    )
+    df = pd.read_parquet(ROOT / "data" / PARQUET[version])
     out_dir = ROOT / "data" / "runs" / f"{run}_int8"
     out_dir.mkdir(parents=True, exist_ok=True)
-    for split in ("val", "test", "ood"):
+    for split in splits:
         path = out_dir / f"trained_{run}_int8_{split}.parquet"
         if path.exists():
             print(f"{split}: already scored", flush=True)
@@ -43,6 +51,7 @@ def main(run: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    if not args or (len(args) > 1 and args[1] != "--splits"):
         raise SystemExit(__doc__)
-    main(sys.argv[1])
+    main(args[0], tuple(args[2:]) if len(args) > 2 else ("val", "test", "ood"))
