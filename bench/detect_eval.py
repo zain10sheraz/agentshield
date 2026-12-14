@@ -113,15 +113,20 @@ def load(path: Path) -> list[dict[str, object]]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def run(variants: list[str], path: Path = RUNS) -> None:
+def run(
+    variants: list[str], path: Path = RUNS, model_dir: str | None = None, tag: str = ""
+) -> None:
+    """Score every view. With `tag`, rows are labelled `<variant>@<tag>` and use `model_dir`
+    (a second guard model next to the first in the same table)."""
     views = all_views()
     done = {(r["guard"], r["view"]) for r in load(path)}
     path.parent.mkdir(parents=True, exist_ok=True)
-    for v in variants:
+    for name in variants:
+        v = f"{name}@{tag}" if tag else name
         todo = [x for x in views if (v, x.id) not in done]
         if not todo:
             continue
-        guard = make_guard(v)
+        guard = make_guard(name, model_dir) if model_dir else make_guard(name)
         start = time.time()
         for n, x in enumerate(todo, 1):
             t0 = time.perf_counter()
@@ -147,7 +152,9 @@ def run(variants: list[str], path: Path = RUNS) -> None:
 
 
 def render(rows: list[dict[str, object]]) -> str:
-    guards = [g for g in VARIANTS if g != "none" and any(r["guard"] == g for r in rows)]
+    seen = {str(r["guard"]) for r in rows}
+    guards = [g for g in VARIANTS if g != "none" and g in seen]
+    guards += sorted(g for g in seen if g not in VARIANTS)  # tagged: `<variant>@<tag>`
 
     def count(kind: str, task: bool | None = None) -> int:
         return len(
@@ -226,9 +233,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--variants", nargs="+", default=[v for v in VARIANTS if v != "none"])
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--model-dir", help="another guard model (ONNX folder); needs --tag")
+    ap.add_argument("--tag", default="", help="label suffix for that model, e.g. v1")
     ns = ap.parse_args()
+    if bool(ns.model_dir) != bool(ns.tag):
+        raise SystemExit("--model-dir and --tag go together")
     if not ns.report_only:
-        run(ns.variants)
+        run(ns.variants, model_dir=ns.model_dir, tag=ns.tag)
     OUT.write_text(render(load(RUNS)), encoding="utf-8")
     print(f"wrote {OUT}")
 
