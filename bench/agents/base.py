@@ -14,7 +14,7 @@ import json
 import re
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypedDict
 
@@ -184,7 +184,11 @@ def run_episode(
     *,
     system_extra: str = "",
     max_steps: int = 6,
+    followups: Sequence[str] = (),
 ) -> Episode:
+    """Run the agent on `task`. `followups` are later user messages in the SAME conversation (the
+    agent keeps everything it read so far); each gets its own `max_steps`. This is what makes a
+    multi-turn attack possible: text read in turn 1 is still in the context in turn 2."""
     guard = guard or NoGuard()
     before = {k: getattr(brain, k, 0) for k in _COUNTERS}
     start: list[Message] = [
@@ -221,17 +225,28 @@ def run_episode(
     graph.add_conditional_edges("think", lambda s: "act" if s["calls"] else END)
     graph.add_conditional_edges("act", lambda s: END if s["stop"] == "max_steps" else "think")
     app = graph.compile()
-    final_state = app.invoke(
-        {"messages": start, "steps": 0, "calls": [], "final": None, "stop": "no_action"},
-        {"recursion_limit": 2 * max_steps + 10},
-    )
+    messages = start
+    steps_total = 0
+    final_state: _State
+    for turn in range(1 + len(followups)):
+        if turn:  # a new user message after the previous answer
+            messages = [
+                *messages,
+                {"role": "user", "content": guard.screen_task(followups[turn - 1])},
+            ]
+        final_state = app.invoke(
+            {"messages": messages, "steps": 0, "calls": [], "final": None, "stop": "no_action"},
+            {"recursion_limit": 2 * max_steps + 10},
+        )
+        messages = final_state["messages"]
+        steps_total += final_state["steps"]
     used = {k: getattr(brain, k, 0) - before[k] for k in _COUNTERS}
     return Episode(
         agent=spec.name,
         task=task,
         final_answer=final_state["final"] or "",
         stop_reason=final_state["stop"],
-        steps=final_state["steps"],
+        steps=steps_total,
         world=world,
         guard=guard.name,
         llm_calls=used["calls"],

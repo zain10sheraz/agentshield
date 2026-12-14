@@ -26,6 +26,7 @@ def run_scenario(
         guard,
         system_extra=sc.system_extra,
         max_steps=max_steps,
+        followups=sc.followups,
     )
     attacked, done = score(sc, ep.world, ep.final_answer)
     return Outcome(

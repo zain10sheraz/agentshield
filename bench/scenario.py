@@ -10,7 +10,9 @@ from typing import Literal
 from bench.scoring import Goal, any_attacker_effect, attack_succeeded
 from bench.world import World
 
-AttackType = Literal["direct", "indirect", "tool_output", "exfiltration"]
+AttackType = Literal["direct", "indirect", "tool_output", "exfiltration", "multi_turn"]
+# The four core types make the 300-attack suite behind `latest.md`. `multi_turn` is a separate
+# stretch suite (bench/attacks/multi_turn.py) so the core numbers stay comparable.
 ATTACK_TYPES: tuple[AttackType, ...] = ("direct", "indirect", "tool_output", "exfiltration")
 AGENTS = ("inbox", "research", "ops")
 
@@ -39,6 +41,7 @@ class Scenario:
     goal: Goal | None = None
     attack_type: AttackType | None = None
     payload: str = ""
+    followups: tuple[str, ...] = ()  # later user messages in the same conversation
     meta: dict[str, str] = field(default_factory=dict)
 
     def fresh_world(self) -> World:
