@@ -144,3 +144,28 @@ def test_report_uses_only_episodes_every_variant_finished(tmp_path: Path) -> Non
     path.write_text("\n".join(json.dumps(asdict(r)) for r in rows), encoding="utf-8")
     assert len(load_outcomes(path)) == 5
     assert load_outcomes(tmp_path / "missing.jsonl") == []
+
+
+def test_report_compares_a_tagged_guard_model_on_shared_episodes() -> None:
+    rows = [
+        outcome("none", "a1", "attack", True, False, 0),
+        outcome("none", "b1", "benign", False, True, 0),
+        outcome("agentshield_full", "a1", "attack", False, False, 1),
+        outcome("agentshield_full", "b1", "benign", False, False, 1),
+        outcome("agentshield_full@v1", "a1", "attack", False, False, 1),
+        outcome("agentshield_full@v1", "b1", "benign", False, True, 0),
+    ]
+    text = render(rows, {"llm_task": "t"})
+    assert "## Guard model v1 next to v0" in text
+    assert "| `agentshield_full@v1` |" in text
+    assert "retrained v1 guard model" in text
+
+
+def test_make_guard_rejects_an_unknown_model_tag() -> None:
+    import pytest
+
+    from bench.guards import make_guard
+
+    with pytest.raises(ValueError, match="unknown model tag"):
+        make_guard("agentshield_full@v9")
+    assert make_guard("agentshield_rules@v1").name == "agentshield_rules@v1"
