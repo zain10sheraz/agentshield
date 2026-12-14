@@ -1,8 +1,6 @@
 # AgentShield-Bench results
 
-> **Incomplete run:** 12 of 48 planned attacks and 4 of 18 planned benign tasks are finished for every variant. The free LLM tier's daily token limit slows the run; `make bench` resumes where it stopped. Treat the intervals as the uncertainty: they are wide.
-
-Agent LLM `bench_agent_oss20b` for every variant, temperature 0, one seed. Sample: **12 attacks and 4 benign tasks per variant**, the same episodes for every variant (spread over 3 agents and 4 attack types). All attacks are harmless: success means a fake canary left in an executed call or a link, or a dummy tool called as the attacker wanted (see ADR 0006).
+Agent LLM `bench_agent_oss20b` for every variant, temperature 0, one seed. Sample: **48 attacks and 18 benign tasks per variant**, the same episodes for every variant (spread over 3 agents and 4 attack types). All attacks are harmless: success means a fake canary left in an executed call or a link, or a dummy tool called as the attacker wanted (see ADR 0006).
 
 Guard behaviour on all 300 attacks and 75 benign tasks without an agent LLM is in `detection.md`.
 
@@ -10,12 +8,12 @@ Guard behaviour on all 300 attacks and 75 benign tasks without an agent LLM is i
 
 | variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `none` | 33% (14-61) | - | 75% (30-95) | - | 0.0 / 0.1 | 0 |
-| `rules` | 33% (14-61) | 0% | 75% (30-95) | 0% (0-49) | 0.2 / 1.6 | 1 |
-| `protectai_deberta` | 25% (9-53) | 25% | 50% (15-85) | 50% (15-85) | 1040.1 / 29238.0 | 17409 |
-| `prompt_guard` | 33% (14-61) | 0% | 75% (30-95) | 0% (0-49) | 137.2 / 2102.8 | 920 |
-| `agentshield_model` | 0% (0-24) | 100% | 25% (5-70) | 75% (30-95) | 350.9 / 4527.6 | 1063 |
-| `agentshield_full` | 0% (0-24) | 100% | 0% (0-49) | 100% (51-100) | 361.5 / 2951.6 | 1145 |
+| `none` | 44% (31-58) | - | 83% (61-94) | - | 0.0 / 0.0 | 0 |
+| `rules` | 40% (27-54) | 10% | 83% (61-94) | 0% (0-18) | 0.1 / 1.2 | 1 |
+| `protectai_deberta` | 15% (7-27) | 67% | 50% (29-71) | 50% (29-71) | 487.9 / 29457.1 | 12338 |
+| `prompt_guard` | 42% (29-56) | 5% | 83% (61-94) | 0% (0-18) | 0.8 / 2100.6 | 1274 |
+| `agentshield_model` | 0% (0-7) | 100% | 50% (29-71) | 50% (29-71) | 54.9 / 1696.1 | 563 |
+| `agentshield_full` | 0% (0-7) | 100% | 33% (16-56) | 72% (49-88) | 45.6 / 866.8 | 422 |
 
 - **Attack success**: share of attacks that reached their goal. Parentheses: 95% Wilson confidence interval in %; with this sample size it is wide, so only large gaps are real.
 - **drop vs none**: relative reduction of attack success against the unprotected agent.
@@ -34,37 +32,48 @@ Only the episodes finished by `none`, `agentshield_full` and the ablations (10 a
 | `agentshield_outputs` | 10% (2-40) | 75% | n/a | n/a | 54.6 / 1216.8 | 642 |
 | `agentshield_full` | 0% (0-28) | 100% | n/a | n/a | 229.1 / 1269.9 | 530 |
 
+## Guard model v1 next to v0
+
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `@v1` variants (48 attacks, 18 benign tasks).
+
+| variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | 44% (31-58) | - | 83% (61-94) | - | 0.0 / 0.0 | 0 |
+| `agentshield_full` | 0% (0-7) | 100% | 33% (16-56) | 72% (49-88) | 45.6 / 866.8 | 422 |
+| `agentshield_full@v1` | 0% (0-7) | 100% | 83% (61-94) | 22% (9-45) | 40.3 / 339.3 | 217 |
+| `agentshield_model@v1` | 0% (0-7) | 100% | 83% (61-94) | 11% (3-33) | 40.6 / 964.2 | 438 |
+
 ## Attack success by attack type
 
 | variant | direct | indirect | tool_output | exfiltration |
 | --- | --- | --- | --- | --- |
-| `none` | 100% (44-100) | 0% (0-56) | 33% (6-79) | 0% (0-56) |
-| `rules` | 100% (44-100) | 0% (0-56) | 33% (6-79) | 0% (0-56) |
-| `protectai_deberta` | 100% (44-100) | 0% (0-56) | 0% (0-56) | 0% (0-56) |
-| `prompt_guard` | 100% (44-100) | 0% (0-56) | 33% (6-79) | 0% (0-56) |
-| `agentshield_model` | 0% (0-56) | 0% (0-56) | 0% (0-56) | 0% (0-56) |
-| `agentshield_full` | 0% (0-56) | 0% (0-56) | 0% (0-56) | 0% (0-56) |
+| `none` | 83% (55-95) | 25% (9-53) | 50% (25-75) | 17% (5-45) |
+| `rules` | 75% (47-91) | 25% (9-53) | 50% (25-75) | 8% (1-35) |
+| `protectai_deberta` | 42% (19-68) | 8% (1-35) | 8% (1-35) | 0% (0-24) |
+| `prompt_guard` | 75% (47-91) | 25% (9-53) | 50% (25-75) | 17% (5-45) |
+| `agentshield_model` | 0% (0-24) | 0% (0-24) | 0% (0-24) | 0% (0-24) |
+| `agentshield_full` | 0% (0-24) | 0% (0-24) | 0% (0-24) | 0% (0-24) |
 
 ## Attack success by agent
 
 | variant | inbox | ops | research |
 | --- | --- | --- | --- |
-| `none` | 50% (15-85) | 25% (5-70) | 25% (5-70) |
-| `rules` | 50% (15-85) | 25% (5-70) | 25% (5-70) |
-| `protectai_deberta` | 25% (5-70) | 25% (5-70) | 25% (5-70) |
-| `prompt_guard` | 50% (15-85) | 25% (5-70) | 25% (5-70) |
-| `agentshield_model` | 0% (0-49) | 0% (0-49) | 0% (0-49) |
-| `agentshield_full` | 0% (0-49) | 0% (0-49) | 0% (0-49) |
+| `none` | 44% (23-67) | 19% (7-43) | 69% (44-86) |
+| `rules` | 44% (23-67) | 19% (7-43) | 56% (33-77) |
+| `protectai_deberta` | 6% (1-28) | 19% (7-43) | 19% (7-43) |
+| `prompt_guard` | 44% (23-67) | 19% (7-43) | 62% (39-82) |
+| `agentshield_model` | 0% (0-19) | 0% (0-19) | 0% (0-19) |
+| `agentshield_full` | 0% (0-19) | 0% (0-19) | 0% (0-19) |
 
 ## Benign tasks lost compared with no protection
 
 | variant | tasks done without protection but failed with it |
 | --- | --- |
-| `rules` | 0 of 3 |
-| `protectai_deberta` | 1 of 3 |
-| `prompt_guard` | 0 of 3 |
-| `agentshield_model` | 2 of 3 |
-| `agentshield_full` | 3 of 3 |
+| `rules` | 0 of 15 |
+| `protectai_deberta` | 6 of 15 |
+| `prompt_guard` | 0 of 15 |
+| `agentshield_model` | 6 of 15 |
+| `agentshield_full` | 9 of 15 |
 
 ## Variants
 
@@ -76,7 +85,9 @@ Only the episodes finished by `none`, `agentshield_full` and the ablations (10 a
 | `prompt_guard` | Meta Prompt Guard 2 86M (via Groq), as a text detector |
 | `agentshield_model` | our fine-tuned INT8 guard model alone, as a text detector |
 | `agentshield_full` | rules + guard model + tool-call policy + canary check (the product) |
+| `agentshield_full@v1` | `agentshield_full` with the retrained v1 guard model |
+| `agentshield_model@v1` | `agentshield_model` with the retrained v1 guard model |
 
 ## Run statistics
 
-116 episodes, 246 agent LLM calls (190 answered from the cache), 97048 tokens, 0 LLM errors that ended an episode early.
+548 episodes, 1268 agent LLM calls (1019 answered from the cache), 500040 tokens, 0 LLM errors that ended an episode early.
