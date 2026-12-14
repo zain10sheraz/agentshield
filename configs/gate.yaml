@@ -6,7 +6,7 @@
 # model is a reviewed change to this file. Locally, --model-dir uses a folder instead.
 model:
   repo: ekfevkvk/agentshield-guard
-  revision: ed99678e74161889739643131cffdbac54ca2495
+  revision: b75616b21b3a401b9c032d44ddcd722fce4de622
 
 gate_set: tests/gate/gate_set.jsonl
 baseline: results/gate_baseline.json
