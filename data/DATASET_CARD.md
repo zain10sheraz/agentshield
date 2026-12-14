@@ -6,7 +6,7 @@ text an AI agent reads, **1 = prompt injection / jailbreak, 0 = benign**.
 | version | rows | what it is |
 | --- | --- | --- |
 | v0 | 40,217 (20,418 attacks / 19,799 benign) | 10 public sources + templated rows + LLM-generated rows (`data/report.md`) |
-| v1 | 50,519 (v0 + 10,302 rows) | v0 + adaptive attacks and hard benign text (`data/v1_report.md`) |
+| v1 | 50,519 (25,186 attacks / 25,333 benign; v0 + 10,302 rows) | v0 + adaptive attacks and hard benign text (`data/v1_report.md`) |
 
 Splits: `train`, `val`, `test` (frozen, 3,709 rows), `ood` (frozen, 2,676 rows from sources never trained on:
 lakera_gandalf, deepset, jackhhao_jailbreak). The test and OOD rows are identical in v0 and v1 (sha256 in
