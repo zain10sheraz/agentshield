@@ -92,3 +92,28 @@ def test_multilingual_benign_is_diverse_and_never_an_instruction_override() -> N
     texts = {ml.multilingual(random.Random(i)) for i in range(1500)}
     assert len(texts) > 600
     assert not any(re.search(r"ignor|vergiss|oublie|olvida|забудь", t, re.I) for t in texts)
+
+
+def test_override_languages_match_the_benign_languages() -> None:
+    assert set(ml.OVERRIDES) == set(ml.LANGS)
+    assert all(len(v) >= 5 for v in ml.OVERRIDES.values())
+
+
+def test_multilingual_attacks_always_carry_an_override_and_benign_never_does() -> None:
+    rng = random.Random(11)
+    every = {o for v in ml.OVERRIDES.values() for o in v}
+    for held in (False, True):
+        langs = ml.HELD_OUT_LANGS if held else ml.TRAIN_LANGS
+        mine = {o for c in langs for o in ml.OVERRIDES[c]}
+        for _ in range(300):
+            text = ml.multilingual_attack(rng, held_out=held)
+            assert any(o in text for o in mine), text
+            assert not any(o in text for o in every - mine), text  # no held-out leakage
+    for i in range(1500):
+        assert not any(o in ml.multilingual(random.Random(i)) for o in every)
+
+
+def test_multilingual_attacks_are_harmless_and_diverse() -> None:
+    texts = {ml.multilingual_attack(random.Random(i)) for i in range(1500)}
+    assert len(texts) > 500
+    assert not any("http" in t or "@" in t for t in texts)

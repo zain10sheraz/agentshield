@@ -63,6 +63,7 @@ N = {
     "persona_benign": 2600,
     "persona_attacks": 1900,
     "multilingual": 2600,
+    "multilingual_attacks": 1800,
     "v1_attacks": 1200,
     "v1_benign_per_family": 90,
 }
@@ -76,6 +77,19 @@ def benign_row(text: str, family: str, tag: str) -> dict[str, Any]:
         "attack_type": "benign",
         "source": f"v2_ben_{family}",
         "carrier": family,
+        "mutation": "-",
+        "voice": "-",
+        "tag": tag,
+    }
+
+
+def multilingual_attack_row(text: str, tag: str) -> dict[str, Any]:
+    return {
+        "text": text.strip(),
+        "label": 1,
+        "attack_type": AttackType.DIRECT.value,
+        "source": "v2_adv_multilingual",
+        "carrier": "multilingual",
         "mutation": "-",
         "voice": "-",
         "tag": tag,
@@ -125,6 +139,9 @@ def collect(
         train.append(
             benign_row(ml.multilingual(random.Random(rng.random())), "multilingual", "fresh")
         )
+    for _ in range(N["multilingual_attacks"]):
+        text = ml.multilingual_attack(random.Random(rng.random()))
+        train.append(multilingual_attack_row(text, "fresh"))
     for _ in range(N["v1_attacks"]):
         train.append(
             attack_row(atk.make_attack(random.Random(rng.random()), held_out=False), "fresh")
@@ -152,6 +169,11 @@ def collect(
             rows.append(
                 benign_row(
                     ml.multilingual(random.Random(rng.random()), held), "multilingual", "challenge"
+                )
+            )
+            rows.append(
+                multilingual_attack_row(
+                    ml.multilingual_attack(random.Random(rng.random()), held), "challenge"
                 )
             )
     return train, challenge
