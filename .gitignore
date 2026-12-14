@@ -27,6 +27,8 @@ data/*
 !data/build_stats.json
 !data/v1_report.md
 !data/v1_stats.json
+!data/v2_report.md
+!data/v2_stats.json
 !data/DATASET_CARD.md
 !data/.gitkeep
 *.ckpt
@@ -58,4 +60,6 @@ kaggle.json
 !data/build_stats.json
 !data/v1_report.md
 !data/v1_stats.json
+!data/v2_report.md
+!data/v2_stats.json
 !data/DATASET_CARD.md

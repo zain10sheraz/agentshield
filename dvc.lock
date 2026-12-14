@@ -149,3 +149,40 @@ stages:
       hash: md5
       md5: 70cb3d2cd15ed8b8d77b3e5b7b7c0be5
       size: 11735058
+  extend_v2:
+    cmd: uv run python -m agentshield.data.v2.extend
+    deps:
+    - path: agentshield/data/v2
+      hash: md5
+      md5: c7bb19c62baea1801503fc5b45be02c7.dir
+      size: 103247
+      nfiles: 10
+    - path: data/dataset_v1.parquet
+      hash: md5
+      md5: e9a716cb9dbff6c81e0e1eedfe94d004
+      size: 12686292
+    - path: data/v1/challenge.parquet
+      hash: md5
+      md5: 384d1e77da3ddf3f3246993d68fbbf95
+      size: 257830
+    - path: data/v2/pool_stacked.jsonl
+      hash: md5
+      md5: 964493b0bd2327bc8d128e0df616fb9b
+      size: 467797
+    - path: data/v2/pool_v1.jsonl
+      hash: md5
+      md5: 352574a5b7b9370f2e2659763cba079c
+      size: 1861268
+    outs:
+    - path: data/dataset_v2.parquet
+      hash: md5
+      md5: 79a0257145279bff36b78574d4fc401f
+      size: 13106222
+    - path: data/v2/challenge.parquet
+      hash: md5
+      md5: 791d97c62d5e1143e9fba8e0f1fd37c5
+      size: 72889
+    - path: data/v2_stats.json
+      hash: md5
+      md5: 0e75383c7918786c8e53d98873b92a9f
+      size: 833
