@@ -102,8 +102,9 @@ from agentshield.sdk import Shield
 
 shield = Shield.remote("http://localhost:8080")
 
+
 @shield.guard_tool
-def fetch_page(url: str) -> str: ...      # poisoned output comes back as a short notice
+def fetch_page(url: str) -> str: ...  # poisoned output comes back as a short notice
 ```
 
 Or wrap any MCP server without code changes:
