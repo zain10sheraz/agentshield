@@ -47,15 +47,29 @@ The demo prints, per scenario, whether the planted fake secret leaked without an
 The decision log is `data/gateway-logs/decisions.jsonl` (hashes and short previews, never raw
 text or secrets).
 
-## 4. Watch decisions live (dashboard)
+## 4. The web UI and the live dashboard
 
 Start the gateway (`make serve-model`, or the Docker `gateway` container) and open
-`http://localhost:8080/dashboard`. The page refreshes every 2 seconds from `GET /stats?minutes=` and
-`GET /decisions?limit=&verdict=`: totals, a stacked timeline (allowed / redacted / needs approval /
-blocked), and the latest decisions with the reason. It reads the decision log, which never holds raw
-text or secrets. There is no login: keep the gateway on a trusted network.
+<http://localhost:8080>. The gateway serves, next to its API:
 
-![dashboard](img/dashboard.png)
+| URL | what | sign-in |
+| --- | --- | --- |
+| `/` | overview: what it is, headline numbers, benchmark table, quick start | no |
+| `/about` | architecture, guard model, how the benchmark measures, limits | no |
+| `/login` | sign-in form | - |
+| `/dashboard` | live view: totals, a stacked timeline, the latest decisions with reasons | **yes** |
+| `/stats`, `/decisions` | the JSON behind the dashboard | **yes** (401 without a session) |
+| `/health`, `/scan`, `/check_call`, `/inspect_output` | the checks API for agents | no |
+
+**Sign-in.** One account: `DASHBOARD_USER` (default `admin`) and `DASHBOARD_PASSWORD` in `.env`. If
+the password is unset the gateway makes a random one and prints it once in its log
+(`docker compose logs gateway | grep sign-in`). Sessions are HMAC-signed, HTTP-only cookies lasting
+12 hours (`DASHBOARD_SECRET` keeps them valid across restarts); five wrong passwords in a minute
+lock that address out for the rest of the minute. The agent-facing API stays open on purpose: keep
+the gateway on a trusted network or behind your own reverse proxy. The dashboard reads the decision
+log, which never holds raw text or secrets. The pages load no external fonts, scripts or images.
+
+![dashboard](img/ui-dashboard.png)
 
 ## 5. The model gate (for contributors)
 

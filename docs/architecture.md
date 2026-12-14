@@ -26,7 +26,7 @@ Agent ──calls──▶ AgentShield gateway ──calls──▶ Tools / MCP 
 
 Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU training → ONNX export and INT8 quantization → Hugging Face Hub → loaded by `agentshield/detect/`.
 
-## What exists today (Day 10)
+## What exists today (Day 14)
 
 | Part | Status | Where |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Policy engine (allow / block / require_approval, canary enforcement) | done | `agentshield/policy/engine.py`, `configs/policy.yaml` |
 | Gateway API: `/health`, `/scan`, `/check_call`, `/inspect_output` | done | `agentshield/gateway/app.py` |
 | JSON decision log (no raw text or full arguments) | done | `agentshield/gateway/decisions.py` |
-| Live dashboard: `/dashboard`, `/stats`, `/decisions` | done | `agentshield/gateway/dashboard.py`, `dashboard.html` |
+| Web UI: overview, about, sign-in, live dashboard (`/`, `/about`, `/login`, `/dashboard`, `/stats`, `/decisions`) | done (Day 14) | `agentshield/gateway/pages.py`, `auth.py`, `dashboard.py`, `web/` |
 | CI model gate: pinned HF model, committed 700-row gate set, baseline, tolerances | done | `training/gate.py`, `agentshield/eval/gate.py`, `configs/gate.yaml`, `tests/gate/` |
 | Shared decision core (`ShieldCore`): HTTP app, SDK and proxy all call it | done | `agentshield/gateway/core.py` |
 | Python SDK: `Shield.local()` / `Shield.remote(url)`, `scan`, `check_call`, `@guard_tool` | done | `agentshield/sdk.py` |
@@ -52,7 +52,7 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Attack generator: 4 types x 3 agents x 25 = 300 seeded attacks, mechanical success checks | done | `bench/attacks/`, `bench/scoring.py` |
 | Benign suite: 75 tasks with LLM-free checkers | done | `bench/tasks.py`, `bench/scenario.py` |
 | Smoke run with a real LLM (full runner and scorer come on Day 11) | done | `bench/smoke.py`, `bench/runner.py`, `bench/results/` |
-| AgentShield-Bench: six variants + two ablations as guards, resumable runner, report with confidence intervals, `make bench` | done (outcome run incomplete, see `bench/results/latest.md`) | `bench/guards.py`, `bench/detector_guard.py`, `bench/run_bench.py`, `bench/report.py` |
+| AgentShield-Bench: six variants + two ablations as guards, resumable runner, report with confidence intervals, `make bench` | done (48 attacks + 18 benign per variant, see `bench/results/latest.md`) | `bench/guards.py`, `bench/detector_guard.py`, `bench/run_bench.py`, `bench/report.py` |
 | Detection comparison on all 300 attacks and 75 benign tasks, no agent LLM | done | `bench/detect_eval.py`, `bench/results/detection.md` |
 
 The gateway itself does not execute tools: a caller asks `/check_call` before a call and sends the
