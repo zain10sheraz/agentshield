@@ -22,7 +22,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
-OWN_PREFIXES = ("llm_", "v1_")
+OWN_PREFIXES = ("llm_", "v1_", "v2_")
 
 HEADER = """---
 license: mit
