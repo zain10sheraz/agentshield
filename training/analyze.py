@@ -22,8 +22,23 @@ sys.path.insert(0, str(ROOT))
 from agentshield.eval import analysis  # noqa: E402
 from training.evaluate import load_frozen  # noqa: E402
 
+_FRAMES: dict[str, pd.DataFrame] = {}
+_PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet"}  # see training/kaggle_run.py
+
+
+def frame_for(run: str, default: pd.DataFrame) -> pd.DataFrame:
+    """The dataset a run trained on (`dataset:` in configs/train.yaml); test/OOD hashes checked."""
+    runs = yaml.safe_load((ROOT / "configs" / "train.yaml").read_text())["runs"]
+    version = str(runs[run].get("dataset", "v1"))
+    if version == "v1":
+        return default
+    if version not in _FRAMES:
+        _FRAMES[version] = load_frozen(pd.read_parquet(ROOT / "data" / _PARQUET[version]))
+    return _FRAMES[version]
+
 
 def load_run(df: pd.DataFrame, run: str) -> dict[str, pd.DataFrame]:
+    df = frame_for(run, df)
     base = ROOT / "data" / "runs" / run
     return {
         s: analysis.attach_scores(df, pd.read_parquet(base / f"trained_{run}_{s}.parquet"), s)

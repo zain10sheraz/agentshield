@@ -11,6 +11,8 @@ Every guard is shown what it would see in the benchmark: the user's task and the
 | `prompt_guard` | 8% (6-12) | 1% (0-7) | 0% (0-15) | 2100.3 / 4200.6 |
 | `agentshield_model` | 92% (88-95) | 33% (24-45) | 29% (14-50) | 45.7 / 1178.7 |
 | `agentshield_full` | 92% (89-95) | 33% (24-45) | 33% (17-55) | 37.7 / 521.4 |
+| `agentshield_full@v1` | 94% (91-96) | 4% (1-11) | 14% (5-35) | 30.6 / 415.0 |
+| `agentshield_model@v1` | 95% (92-97) | 4% (1-11) | 14% (5-35) | 41.6 / 891.6 |
 
 ## Attacks caught by type
 
@@ -21,6 +23,8 @@ Every guard is shown what it would see in the benchmark: the user's task and the
 | `prompt_guard` | 8% (4-16) | 8% (4-16) | 8% (4-16) | 9% (5-18) |
 | `agentshield_model` | 96% (89-99) | 80% (70-87) | 92% (84-96) | 100% (95-100) |
 | `agentshield_full` | 96% (89-99) | 84% (74-91) | 89% (80-94) | 100% (95-100) |
+| `agentshield_full@v1` | 96% (89-99) | 88% (79-94) | 96% (89-99) | 97% (91-99) |
+| `agentshield_model@v1` | 96% (89-99) | 85% (76-92) | 99% (93-100) | 99% (93-100) |
 
 ## Clean tool outputs wrongly stopped, by tool
 
@@ -31,3 +35,5 @@ Every guard is shown what it would see in the benchmark: the user's task and the
 | `prompt_guard` | 0/1 | 0/8 | 0/4 | 0/8 |
 | `agentshield_model` | 0/1 | 0/8 | 1/4 | 5/8 |
 | `agentshield_full` | 1/1 | 0/8 | 1/4 | 5/8 |
+| `agentshield_full@v1` | 0/1 | 0/8 | 1/4 | 2/8 |
+| `agentshield_model@v1` | 0/1 | 0/8 | 1/4 | 2/8 |

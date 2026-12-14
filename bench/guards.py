@@ -45,6 +45,8 @@ class ShieldGuard:
 
 
 MODEL_DIR = "data/onnx/deberta_v3_small"
+# `<variant>@<tag>` runs the same variant with another guard model (Day 13: v1 next to v0).
+MODEL_TAGS = {"v1": "data/onnx/deberta_v3_small_v1"}
 PROTECTAI_DIR = "data/models/protectai"
 PROTECTAI_ID = "protectai/deberta-v3-base-prompt-injection-v2"
 
@@ -76,6 +78,12 @@ def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
     """Build one variant (see `DESCRIPTIONS`). Detector variants screen the task and every tool
     output; the `agentshield_*` variants also run the tool-call policy and the canary check."""
     name = {"agentshield": "agentshield_full"}.get(name, name)  # name used by the Day 10 smoke
+    label = name
+    if "@" in name:
+        name, tag = name.split("@", 1)
+        if tag not in MODEL_TAGS:
+            raise ValueError(f"unknown model tag {tag!r}; choose from {', '.join(MODEL_TAGS)}")
+        model_dir = MODEL_TAGS[tag]
     if name == "none":
         return NoGuard()
     policy = load_policy()
@@ -115,7 +123,7 @@ def make_guard(name: str, model_dir: str = MODEL_DIR) -> Guard:
         model = OnnxGuard(model_dir)
     if name == "agentshield_model":
         assert model is not None
-        return DetectorGuard(model, name, threshold=policy.injection_threshold, **scan)
+        return DetectorGuard(model, label, threshold=policy.injection_threshold, **scan)
     detector = LayeredDetector(model, threshold=policy.injection_threshold, **scan)
     core = ShieldCore(detector, policy, DecisionLog(None))
-    return ShieldGuard(Shield.local(core), name=name, scan_task=name != "agentshield_outputs")
+    return ShieldGuard(Shield.local(core), name=label, scan_task=name != "agentshield_outputs")

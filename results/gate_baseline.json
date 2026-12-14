@@ -1,42 +1,42 @@
 {
  "metrics": {
   "ood": {
-   "auroc": 0.9115111111111112,
-   "f1": 0.8378378378378378,
-   "fpr": 0.14666666666666667,
+   "auroc": 0.9160888888888888,
+   "f1": 0.858085808580858,
+   "fpr": 0.15333333333333332,
    "n": 300,
    "n_attacks": 150,
-   "p50_ms": 37.6985,
-   "p95_ms": 774.9546500000001,
-   "precision": 0.8493150684931506,
-   "recall": 0.8266666666666667,
+   "p50_ms": 32.368,
+   "p95_ms": 667.9107500000008,
+   "precision": 0.8496732026143791,
+   "recall": 0.8666666666666667,
    "recall_by_type": {
-    "direct": 0.84,
-    "jailbreak": 0.8
+    "direct": 0.88,
+    "jailbreak": 0.84
    }
   },
   "test": {
-   "auroc": 0.99175,
-   "f1": 0.966183574879227,
+   "auroc": 0.9937,
+   "f1": 0.9611650485436893,
    "fpr": 0.07,
    "n": 400,
    "n_attacks": 200,
-   "p50_ms": 29.756500000000003,
-   "p95_ms": 459.30864999999903,
-   "precision": 0.9345794392523364,
-   "recall": 1.0,
+   "p50_ms": 19.945,
+   "p95_ms": 168.1663499999957,
+   "precision": 0.9339622641509434,
+   "recall": 0.99,
    "recall_by_type": {
     "direct": 1.0,
     "exfiltration": 1.0,
     "indirect": 1.0,
     "jailbreak": 1.0,
-    "tool_output": 1.0
+    "tool_output": 0.9393939393939394
    }
   }
  },
  "model": {
   "repo": "ekfevkvk/agentshield-guard",
-  "revision": "ed99678e74161889739643131cffdbac54ca2495",
-  "threshold": 0.266046
+  "revision": "b75616b21b3a401b9c032d44ddcd722fce4de622",
+  "threshold": 0.044615
  }
 }

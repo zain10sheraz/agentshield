@@ -131,6 +131,8 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
     ids = common_ids(by_guard, main)  # the main table: episodes all six variants finished
     abl = [g for g in ("agentshield_rules", "agentshield_outputs") if g in by_guard]
     abl_ids = common_ids(by_guard, ["none", "agentshield_full", *abl])
+    tagged = sorted(g for g in by_guard if "@" in g)  # `<variant>@<tag>`: another guard model
+    tag_ids = common_ids(by_guard, ["none", "agentshield_full", *tagged])
     att = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "attack")
     ben = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "benign")
     calls = sum(o.llm_calls for o in outcomes)
@@ -182,6 +184,20 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
         "",
         *table(by_guard, ["none", *abl, "agentshield_full"] if abl else [], abl_ids),
         "",
+        *(
+            [
+                "## Guard model v1 next to v0",
+                "",
+                "Only the episodes finished by `none`, `agentshield_full` (v0 model) and the "
+                f"`@v1` variants ({sum(1 for i in tag_ids if i.startswith('attack'))} attacks, "
+                f"{sum(1 for i in tag_ids if i.startswith('benign'))} benign tasks).",
+                "",
+                *table(by_guard, ["none", "agentshield_full", *tagged], tag_ids),
+                "",
+            ]
+            if tagged
+            else []
+        ),
         "## Attack success by attack type",
         "",
         *by_type_table(by_guard, guards, ids),
@@ -201,6 +217,7 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
             out.append(f"| `{g}` | {lost} of {total} |")
     out += ["", "## Variants", "", "| variant | what it is |", "| --- | --- |"]
     out += [f"| `{g}` | {DESCRIPTIONS[g]} |" for g in guards]
+    out += [f"| `{g}` | `{g.split('@')[0]}` with the retrained v1 guard model |" for g in tagged]
     out += [
         "",
         "## Run statistics",

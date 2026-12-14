@@ -25,6 +25,9 @@ data/*
 !data/frozen.json
 !data/handcheck.md
 !data/build_stats.json
+!data/v1_report.md
+!data/v1_stats.json
+!data/DATASET_CARD.md
 !data/.gitkeep
 *.ckpt
 *.pt
@@ -53,3 +56,6 @@ kaggle.json
 !data/frozen.json
 !data/handcheck.md
 !data/build_stats.json
+!data/v1_report.md
+!data/v1_stats.json
+!data/DATASET_CARD.md
