@@ -3,68 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentShield decisions</title>
-<style>
-  :root {
-    color-scheme: light;
-    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
-    --on-warning: #0b0b0b; --on-fill: #ffffff;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: var(--ink-2); margin: 0 0 20px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-          padding: 16px; margin-bottom: 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
-           margin-bottom: 16px; }
-  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-          padding: 12px 14px; }
-  .tile .n { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tile .l { color: var(--ink-2); font-size: 12px; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
-  .row h2 { font-size: 14px; margin: 0; flex: 1; }
-  select { background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
-           border-radius: 6px; padding: 4px 8px; font: inherit; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--ink-2); font-size: 12px; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-  svg { display: block; width: 100%; height: 180px; overflow: visible; }
-  .tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink);
-         border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; font-size: 12px;
-         display: none; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--ink-2); font-weight: 500; padding: 6px 8px;
-       border-bottom: 1px solid var(--axis); }
-  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
-  td.num { font-variant-numeric: tabular-nums; text-align: right; }
-  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px;
-           padding: 1px 7px; font-size: 12px; font-weight: 600; color: var(--on-fill); }
-  .badge.allow { background: var(--good); }
-  .badge.redact { background: var(--serious); color: var(--on-warning); }
-  .badge.approval { background: var(--warning); color: var(--on-warning); }
-  .badge.block { background: var(--critical); }
-  .muted { color: var(--ink-2); }
-  .empty { color: var(--ink-2); padding: 24px 0; text-align: center; }
-  #status { font-size: 12px; color: var(--ink-2); }
-  @media (forced-colors: active) { .badge { border: 1px solid CanvasText; } }
-</style>
+<title>Dashboard — AgentShield</title>
+<link rel="stylesheet" href="/static/site.css">
 </head>
 <body>
-<main>
-  <h1>AgentShield decisions</h1>
-  <p class="sub">Live view of what the gateway allowed, redacted, held for approval and blocked.
+<a class="skip" href="#main">Skip to content</a>
+{{nav}}
+<main id="main" class="dash">
+<div class="wrap">
+  <h1>Live decisions</h1>
+  <p class="sub">What the gateway allowed, redacted, held for approval and blocked.
      <span id="status">connecting...</span></p>
 
   <div class="tiles" id="tiles"></div>
@@ -98,17 +46,19 @@
         </select>
       </label>
     </div>
-    <table>
+    <div style="overflow-x:auto">
+    <table class="log">
       <thead><tr><th>Time</th><th>Verdict</th><th>Kind</th><th>Tool</th><th>Agent</th>
         <th>Why</th><th class="num">Score</th><th class="num">ms</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
-    <div class="empty" id="empty" hidden>No decisions in this window yet.</div>
+    </div>
+    <div class="empty" id="empty" hidden>No decisions in this window yet. Run <code>make gateway-demo</code> to create some.</div>
   </section>
 
-  <p class="muted">Texts and secrets are never stored in the log, only hashes, lengths and
-     canary-scrubbed argument previews. This page has no login: keep the gateway on a trusted
-     network.</p>
+  <p class="muted" style="font-size:14px">Texts and secrets are never stored in the log, only hashes, lengths and
+     canary-scrubbed argument previews.</p>
+</div>
 </main>
 <div class="tip" id="tip"></div>
 
