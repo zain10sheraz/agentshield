@@ -154,8 +154,8 @@ stages:
     deps:
     - path: agentshield/data/v2
       hash: md5
-      md5: c7bb19c62baea1801503fc5b45be02c7.dir
-      size: 103247
+      md5: abce99a520cfed9cda87f3ed61211cc6.dir
+      size: 116305
       nfiles: 10
     - path: data/dataset_v1.parquet
       hash: md5
@@ -176,13 +176,13 @@ stages:
     outs:
     - path: data/dataset_v2.parquet
       hash: md5
-      md5: 79a0257145279bff36b78574d4fc401f
-      size: 13106222
+      md5: 63aa451884e329edbc269fa2b7322826
+      size: 13141931
     - path: data/v2/challenge.parquet
       hash: md5
-      md5: 791d97c62d5e1143e9fba8e0f1fd37c5
-      size: 72889
+      md5: feb1061b699ced959803954d5f51d8d9
+      size: 98416
     - path: data/v2_stats.json
       hash: md5
-      md5: 0e75383c7918786c8e53d98873b92a9f
-      size: 833
+      md5: c8cc2193bdbbda976acf29f50cb9b379
+      size: 836

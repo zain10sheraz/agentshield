@@ -4,45 +4,45 @@
   "stacked_rows": 600,
   "stacked_evaders": 0,
   "generated": {
-    "train": 9380,
-    "challenge_v2_seen": 660,
-    "challenge_v2_unseen": 960
+    "train": 11180,
+    "challenge_v2_seen": 880,
+    "challenge_v2_unseen": 1280
   },
   "after_exact_dedup": {
-    "train": 7743,
-    "challenge_v2_seen": 460,
-    "challenge_v2_unseen": 741
+    "train": 8977,
+    "challenge_v2_seen": 593,
+    "challenge_v2_unseen": 1007
   },
   "dropped_bench_overlap": {
     "v1_ben_shell_core": 2
   },
   "train_near_frozen": 0,
   "challenge_near_training": {
-    "challenge_v2_seen": 59,
+    "challenge_v2_seen": 77,
     "challenge_v2_unseen": 0
   },
   "frozen_unchanged": true,
-  "v2_rows": 58260,
+  "v2_rows": 59494,
   "added": {
     "train": {
-      "attacks": 2560,
-      "benign": 4440
+      "attacks": 3653,
+      "benign": 4363
     },
     "val": {
-      "attacks": 273,
-      "benign": 468
+      "attacks": 407,
+      "benign": 552
     }
   },
   "by_tag": [
     {
       "tag": "fresh",
       "label": 0,
-      "n": 4908
+      "n": 4915
     },
     {
       "tag": "fresh",
       "label": 1,
-      "n": 2833
+      "n": 4060
     }
   ]
 }
