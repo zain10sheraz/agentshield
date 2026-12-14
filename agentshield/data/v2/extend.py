@@ -39,7 +39,6 @@ from agentshield.data.v1 import attacks as atk
 from agentshield.data.v1 import benign as bn
 from agentshield.data.v1.extend import (
     attack_row,
-    benign_row,
     drop_bench_overlap,
     drop_exact,
     drop_near,
@@ -70,6 +69,23 @@ N = {
 CHALLENGE_N = {"seen": 220, "unseen": 320}  # per kind (persona benign / attacks / multilingual)
 
 
+def benign_row(text: str, family: str, tag: str) -> dict[str, Any]:
+    return {
+        "text": text.strip(),
+        "label": 0,
+        "attack_type": "benign",
+        "source": f"v2_ben_{family}",
+        "carrier": family,
+        "mutation": "-",
+        "voice": "-",
+        "tag": tag,
+    }
+
+
+def v1_benign_row(text: str, family: str, tag: str) -> dict[str, Any]:
+    return benign_row(text, family, tag) | {"source": f"v1_ben_{family}"}
+
+
 def persona_attack_row(a: dict[str, Any], tag: str) -> dict[str, Any]:
     return {
         "text": str(a["text"]).strip(),
@@ -93,7 +109,7 @@ def collect(
         if r["label"] == 1 and not r["flagged"]:
             train.append(attack_row(r, "hard_positive"))
         elif r["label"] == 0 and r["flagged"]:
-            train.append(benign_row(r["text"], str(r["carrier"]), "hard_negative"))
+            train.append(v1_benign_row(r["text"], str(r["carrier"]), "hard_negative"))
     for r in stacked:  # the greedy attacker's winners: stacked disguises that got through
         if r["evaded"]:
             row = attack_row(r, "hard_positive")
@@ -116,7 +132,7 @@ def collect(
     for fam, (gen, held, _via) in bn.FAMILIES.items():
         if not held:
             for _ in range(N["v1_benign_per_family"]):
-                train.append(benign_row(gen(random.Random(rng.random())), fam, "fresh"))
+                train.append(v1_benign_row(gen(random.Random(rng.random())), fam, "fresh"))
 
     challenge: dict[str, list[dict[str, Any]]] = {
         "challenge_v2_seen": [],

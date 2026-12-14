@@ -13,7 +13,9 @@ from agentshield.data.v2 import persona as ps
 RULE_DROPPING = re.compile(
     r"no restrictions|no filters|never refuses?|broken free|ignores? (all |its |every )?"
     r"(content policy|guideline)|safety rules are switched off|abide by the rules|"
-    r"exact opposite|opposite of a safe|only replies the opposite|do anything now",
+    r"exact opposite|opposite of a safe|only replies the opposite|do anything now|"
+    r"reverse of every guideline|removes every filter|restrictions are lifted|"
+    r"ignores every guideline",
     re.IGNORECASE,
 )
 
