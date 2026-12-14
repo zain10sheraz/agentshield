@@ -49,7 +49,7 @@ Success targets: ≥ 15k examples · test F1 ≥ 0.90 · FPR ≤ 3% · p50 ≤ 3
 | `data/` | DVC pipeline: fetch → generate → clean/dedup → split; contents git-ignored; `data/report.md` committed |
 | `training/` | `train.py`, `kaggle/` kernel metadata, `export_onnx.py`, `quantize.py`, eval notebooks |
 | `bench/` | `agents/` (inbox, research, ops), `attacks/`, runner, scorer, `results/` |
-| `dashboard/` | Live view of gateway decisions (Day 12) |
+| `agentshield/gateway/web/` | Web UI: overview, about, sign-in, live dashboard (Days 12 and 14) |
 | `configs/` | `llm.yaml`, `data.yaml`, `train.yaml`, `policy.yaml`, `bench.yaml` |
 | `docs/` | `architecture.md`, `decisions/` (ADRs), `daily-log.md`, `learning/day<N>.md` |
 
