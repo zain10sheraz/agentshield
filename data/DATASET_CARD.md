@@ -50,7 +50,10 @@ challenge sets, against all training rows; near-copy removal against the AgentSh
 
 ## Licenses
 
-Mixed. Generated rows (v0 templates, LLM output, all v1 rows) are released under MIT. Public rows keep their
-source licenses (`data/SOURCES.md`); the CC-BY-SA rows (dolly, squad) are share-alike and CC-BY (alpaca)
-needs attribution, so a redistributed copy must keep those rows under compatible terms. The parquet files
-themselves are not committed (DVC); only the card, reports and hashes are.
+Mixed. Rows we generated without third-party text (LLM output `llm_*`, all v1 rows, the challenge sets) are
+released under MIT; they are the part published at https://huggingface.co/datasets/ekfevkvk/agentshield-data.
+The v0 template rows (`tpl_*`) wrap benign text from SQuAD and Dolly (CC-BY-SA) and LLMail (MIT), so they
+carry those terms (share-alike, attribution) and are not redistributed. Public rows keep their source
+licenses (`data/SOURCES.md`); CC-BY-SA rows (dolly, squad) are share-alike and CC-BY (alpaca) needs
+attribution, so a redistributed copy must keep them under compatible terms. The full parquet files are not
+committed (DVC); rebuild them with `dvc repro`.
