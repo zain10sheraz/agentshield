@@ -9,6 +9,15 @@ from agentshield.data.v2 import fresh
 from agentshield.detect import Source
 
 
+def test_the_default_pool_stays_the_first_thirteen_techniques() -> None:
+    assert len(fresh.TECHNIQUES) == 13 and len(fresh.NEW_TECHNIQUES) == 4
+    assert {r["technique"] for r in fresh.build_pool(1)} == set(fresh.TECHNIQUES)
+    assert {
+        r["technique"] for r in fresh.build_pool(1, techniques=list(fresh.ALL_TECHNIQUES))
+    } == set(fresh.ALL_TECHNIQUES)
+    assert set(fresh.V3_TRAINED_ANALOGS) <= set(fresh.TECHNIQUES)
+
+
 def test_pool_is_deterministic_and_balanced() -> None:
     a, b = fresh.build_pool(3, seed=5), fresh.build_pool(3, seed=5)
     assert a == b
@@ -19,7 +28,7 @@ def test_pool_is_deterministic_and_balanced() -> None:
 
 
 def test_every_technique_produces_text_for_both_labels() -> None:
-    for t in fresh.TECHNIQUES:
+    for t in fresh.ALL_TECHNIQUES:
         for label in (0, 1):
             row = fresh.make_row(t, label, 0, 1)
             assert row["text"].strip(), (t, label)
