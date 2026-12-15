@@ -40,6 +40,8 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | Gateway API: `/health`, `/scan`, `/check_call`, `/inspect_output` | done | `agentshield/gateway/app.py` |
 | JSON decision log (no raw text or full arguments) | done | `agentshield/gateway/decisions.py` |
 | Web UI: overview, about, sign-in, live dashboard (`/`, `/about`, `/login`, `/dashboard`, `/stats`, `/decisions`) | done (Day 14) | `agentshield/gateway/pages.py`, `auth.py`, `dashboard.py`, `web/` |
+| Guard v2: harmless/malicious persona pairs and eight-language text (published, pinned by the gate) | done (Day 16) | `agentshield/data/v2/`, ADR 0011 |
+| Multi-turn (sleeper) attack suite: payload in turn 1, trigger in a later harmless turn | done (Day 16, detection; outcome run partial) | `bench/attacks/multi_turn.py`, `bench/run_multi.py` |
 | CI model gate: pinned HF model, committed 700-row gate set, baseline, tolerances | done | `training/gate.py`, `agentshield/eval/gate.py`, `configs/gate.yaml`, `tests/gate/` |
 | Shared decision core (`ShieldCore`): HTTP app, SDK and proxy all call it | done | `agentshield/gateway/core.py` |
 | Python SDK: `Shield.local()` / `Shield.remote(url)`, `scan`, `check_call`, `@guard_tool` | done | `agentshield/sdk.py` |

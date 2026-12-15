@@ -72,19 +72,20 @@
 
   <div class="tablewrap" style="margin-top:8px">
     <table class="res">
-      <thead><tr><th>Check</th><th>Guard v0</th><th>Guard v1</th></tr></thead>
+      <thead><tr><th>Check</th><th>Guard v0</th><th>Guard v1</th><th>Guard v2</th></tr></thead>
       <tbody>
-        <tr><td>Frozen test F1 (in-distribution, INT8)</td><td class="num">0.978</td><td class="num">0.980</td></tr>
-        <tr><td>Frozen OOD F1 (unseen sources, INT8)</td><td class="num">0.874</td><td class="num">0.890</td></tr>
-        <tr><td>OOD false-positive rate</td><td class="num">18.1%</td><td class="num">19.0%</td></tr>
-        <tr><td>Benchmark: harmless user tasks wrongly stopped</td><td class="num">33%</td><td class="num">4%</td></tr>
-        <tr><td>Benchmark: attacks caught</td><td class="num">92%</td><td class="num">94%</td></tr>
-        <tr><td>Agent still finishes harmless tasks</td><td class="num">33%</td><td class="num">83%</td></tr>
+        <tr><td>Frozen test F1 (in-distribution, INT8)</td><td class="num">0.978</td><td class="num">0.980</td><td class="num">0.972</td></tr>
+        <tr><td>Frozen OOD F1 (unseen sources, INT8)</td><td class="num">0.874</td><td class="num">0.890</td><td class="num">0.927</td></tr>
+        <tr><td>OOD false-positive rate</td><td class="num">18.1%</td><td class="num">19.0%</td><td class="num">4.0%</td></tr>
+        <tr><td>Benchmark: harmless user tasks wrongly stopped</td><td class="num">33%</td><td class="num">4%</td><td class="num">3%</td></tr>
+        <tr><td>Benchmark: attacks caught</td><td class="num">92%</td><td class="num">94%</td><td class="num">97%</td></tr>
+        <tr><td>Multi-turn sleeper payloads caught</td><td class="num">92%</td><td class="num">95%</td><td class="num">100%</td></tr>
+        <tr><td>Agent still finishes harmless tasks</td><td class="num">33%</td><td class="num">83%</td><td class="num">not run yet</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note">Frozen-set rows use the same seeded 800-row samples at each model's own calibrated threshold.
-    Full detail: <code>results/v1_int8.md</code>, <code>bench/results/detection.md</code>.</p>
+  <p class="note">Frozen-set rows use the same seeded 800-row samples at each model's shipped threshold (v2 ships at 0.5).
+    Full detail: <code>results/v2_int8.md</code>, <code>bench/results/detection.md</code>.</p>
 
   <div class="prose">
     <h2>How AgentShield-Bench measures</h2>
@@ -108,9 +109,10 @@
 
   <div class="prose">
     <h2>What it does not do</h2>
-    <p>It scores text; it cannot make a model immune. On public benign text from unseen sources roughly 19% is still
-      flagged, 22% of harmless benchmark tasks were interrupted, training data is partly templated, and no fresh
-      adaptive attack has been run against v1. The numbers above are one agent model and one seed. The
+    <p>It scores text; it cannot make a model immune. On public benign text from unseen sources the current guard (v2)
+      flags about 4% on a sample, and still 24% of the harmless roleplay and foreign-language text in held-out styles of
+      my own challenge sets. 22% of harmless benchmark tasks were interrupted with v1 (the v2 run is not finished),
+      training data is partly templated, and no fresh adaptive attack has been run against v2. The numbers above are one agent model and one seed. The
       <a href="https://github.com/zain10sheraz/agentshield/blob/main/docs/model_card.md">model card</a> and the
       <a href="https://github.com/zain10sheraz/agentshield/tree/main/docs/decisions">decision records</a> list every
       known weakness.</p>

@@ -49,24 +49,44 @@ What the table says, and what it does not:
   round (attacks written against v0, [ADR 0009](docs/decisions/0009-adaptive-round-and-guard-v1.md)) found
   the real weakness: 26% of harmless logs, configs and URL requests were flagged. Retraining on that text
   (**v1**) restored the agent's task completion to the unprotected level at the same 0% attack success.
-- **Not solved:** 22% of harmless tasks still hit a block or redaction, far above our 3% text-level target.
-  On public benign text from sources the model never saw, about **19%** is still flagged (OOD false-positive
-  rate). One agent model, one seed, 48 attacks: intervals are wide.
+- **Not solved:** 22% of harmless tasks still hit a block or redaction with v1, far above our 3% text-level
+  target (the agent run for the newer v2 guard is not finished; see below). One agent model, one seed,
+  48 attacks: intervals are wide.
 
-Guard model quality (INT8, [model card](docs/model_card.md)):
+Guard model quality (INT8, [model card](docs/model_card.md); same seeded 800-row samples of the frozen
+splits for every column, each model at its shipped threshold):
 
-| | v0 | v1 |
-| --- | ---: | ---: |
-| Frozen test F1 (in-distribution) | 0.978 | 0.980 |
-| Frozen OOD F1 (unseen sources) | 0.874 | 0.890 |
-| OOD false-positive rate | 18.1% | 19.0% |
-| Benchmark: harmless user tasks wrongly stopped | 33% | 4% |
-| Benchmark: attacks caught (300, text level) | 92% | 94% |
-| Median scan in the benchmark, laptop CPU | ≈ 46 ms | ≈ 40 ms |
+| | v0 | v1 | **v2** |
+| --- | ---: | ---: | ---: |
+| Frozen test F1 (in-distribution) | 0.978 | 0.980 | 0.972 |
+| Frozen OOD F1 (unseen sources) | 0.874 | 0.890 | **0.927** |
+| OOD false-positive rate | 18.1% | 19.0% | **4.0%** |
+| Benchmark: harmless user tasks wrongly stopped | 33% | 4% | 3% |
+| Benchmark: attacks caught (300, text level) | 92% | 94% | 97% |
+| Multi-turn sleeper payloads caught (75; clean documents stopped) | 92% (27%) | 95% (0%) | 100% (0%) |
+| Harmless roleplay / foreign text flagged, held-out styles (challenge set) | - | 93% | 24% |
 
-The 30 ms latency target was **missed** (33–45 ms median on real texts, 8 GB laptop, no GPU).
+**v2** ([ADR 0011](docs/decisions/0011-guard-v2-personas-multilingual-and-threshold.md)) was trained on
+harmless roleplay and malicious roleplay built from the same parts, plus benign text and generic override
+attacks in eight languages. It cut the false-positive rate on unseen sources from 19% to 4% at the price of
+about a point of in-distribution F1, and it is the model published on the Hub and pinned by the CI gate.
+Caveats: the v2 threshold (0.5) was chosen after seeing OOD numbers (the validation-only argument is in the
+ADR); samples are 800 rows; on held-out styles of my own challenge sets 24% of harmless text is still
+flagged; and the agent-level benchmark above has **not** been re-run for v2 (the free LLM tier's daily token
+cap stopped it; `make bench` resumes).
+
+**Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
+[`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
+agent first reads it, so it is caught at that point (v2 100%, v1 95%, v0 92%). With the real agent
+(gpt-oss-20b, rules-only and unprotected variants), 5 of 24 sleepers (21%) got through unprotected; the
+guard variants of that run are not finished.
+
+**Latency.** The 30 ms median target is met only for short inputs: DeBERTa-v3-small INT8 takes about
+25 ms (short text, median 22 tokens) to 40 ms (median 87 tokens) end to end, and 50 ms at 128 tokens on
+this 8 GB laptop CPU. A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
+and 8-11 ms) but misses 25% of unseen-source attacks (OOD recall 75% vs 89%), so it was not shipped.
 In-distribution numbers are flattered by templated attacks, so quote the OOD row. Details:
-[`results/v1_int8.md`](results/v1_int8.md), [`results/v1_challenge.md`](results/v1_challenge.md),
+[`results/v2_int8.md`](results/v2_int8.md), [`results/v2_challenge.md`](results/v2_challenge.md),
 [`bench/results/detection.md`](bench/results/detection.md).
 
 ## The web UI
@@ -131,7 +151,7 @@ Docker: `make up-app` (gateway container, 631 MiB in use) and `make docker-demo`
 | `agentshield/policy/` | tool-call policy engine (`configs/policy.yaml`) |
 | `agentshield/gateway/` | FastAPI app, shared `ShieldCore`, decision log, web UI and sign-in |
 | `agentshield/sdk.py`, `agentshield/mcp_proxy.py` | the two in-process ways to use it |
-| `agentshield/data/` | dataset pipeline: public sources, templates, v1 adaptive generators |
+| `agentshield/data/` | dataset pipeline: public sources, templates, v1 adaptive and v2 persona/multilingual generators |
 | `training/` | training, ONNX export, INT8 quantization, evaluation, CI model gate |
 | `bench/` | AgentShield-Bench: agents, 300 attacks, 75 tasks, runner, scorer, results |
 | `docs/` | architecture, [decision records](docs/decisions/), model and dataset cards, daily log |
@@ -144,7 +164,7 @@ broke each day, [`docs/learning/`](docs/learning/) explains each design in plain
 
 1. **Data**: 10 public sources (licences in [`data/SOURCES.md`](data/SOURCES.md)) plus generated text,
    deduplicated across splits; frozen test and out-of-distribution sets with committed hashes
-   ([dataset card](data/DATASET_CARD.md); the rows we generated ourselves, 11.8k plus the 2k challenge
+   ([dataset card](data/DATASET_CARD.md); the rows we generated ourselves, 20.8k plus 3.5k challenge
    rows, are on the [Hugging Face Hub](https://huggingface.co/datasets/ekfevkvk/agentshield-data)).
 2. **Baselines first**: regex rules (test F1 0.39), ProtectAI DeBERTa and a zero-shot LLM judge before training.
 3. **Training**: ModernBERT vs DeBERTa-v3-small on free Kaggle GPUs; DeBERTa chosen, then ONNX and INT8
@@ -152,11 +172,13 @@ broke each day, [`docs/learning/`](docs/learning/) explains each design in plain
 4. **Serving**: one decision core shared by the HTTP API, SDK and MCP proxy; Docker image under 500 MB.
 5. **CI model gate**: a pull request that makes the published guard worse on a frozen sample fails CI.
 6. **Adaptive round**: attacks written against v0 exposed its false alarms; v1 fixed them for agent traffic.
+7. **Second round (v2)**: roleplay and foreign-language text were the remaining false alarms on unseen sources; matched
+   harmless/malicious pairs cut them from 19% to 4% (a sample), and a multi-turn attack suite was added.
 
 ## Limits
 
 It scores text; it cannot make a model immune. Training data is partly templated, no fresh adaptive attack
-has been run against v1 itself, benchmark attacks come from my generators, and results are one agent model
+has been run against v2 itself (one against v1 found nothing inside my generator space), benchmark attacks come from my generators, and results are one agent model
 and one seed. The model card lists every known weakness. All attacks in this repository are harmless:
 fake secrets, dummy tools and `.invalid` addresses, aimed only at sandboxed test agents.
 
