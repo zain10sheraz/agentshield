@@ -185,7 +185,9 @@ generators, and results are one agent model and one seed. A fresh attacker's sea
 ([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md), 13 techniques that were in no dataset)
 found that only 8% of 780 attacks get through (v1: 13%), but that v2 is jumpier than v1 on new surfaces: it flags
 61% of clearly harmless twins such as a chat-template example in docs, a developer TODO or an image link
-(v1: 27%). v3 should train on those. The model card lists every known weakness. All attacks in this repository are harmless:
+(v1: 27%). A v3 trained on those surfaces ([ADR 0013](docs/decisions/0013-guard-v3-surfaces-and-ship-criteria.md)) cut the clearly
+harmless twins flagged from 61% to 21% and raised OOD F1 to 0.939 (800-row sample), but failed two criteria I fixed beforehand (OOD false positives 5.5%
+against a 5% limit, and held-out-language attacks caught 89% against 99%), so it is not shipped and v2 stays. The model card lists every known weakness. All attacks in this repository are harmless:
 fake secrets, dummy tools and `.invalid` addresses, aimed only at sandboxed test agents.
 
 ## Development
