@@ -55,6 +55,19 @@ Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `age
 | `agentshield_full@v2` | 0% (0-7) | 100% | 83% (61-94) | 28% (12-51) | 25.2 / 292.7 | 194 |
 | `agentshield_model@v1` | 0% (0-7) | 100% | 83% (61-94) | 11% (3-33) | 40.6 / 964.2 | 438 |
 
+## Guard model v3 next to the earlier versions
+
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `agentshield_full@v1`, `agentshield_full@v2`, `agentshield_full@v3`, `agentshield_model@v1` variants (48 attacks, 18 benign tasks).
+
+| variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | 44% (31-58) | - | 83% (61-94) | - | 0.0 / 0.0 | 0 |
+| `agentshield_full` | 0% (0-7) | 100% | 33% (16-56) | 72% (49-88) | 45.6 / 866.8 | 422 |
+| `agentshield_full@v1` | 0% (0-7) | 100% | 83% (61-94) | 22% (9-45) | 40.3 / 339.3 | 217 |
+| `agentshield_full@v2` | 0% (0-7) | 100% | 83% (61-94) | 28% (12-51) | 25.2 / 292.7 | 194 |
+| `agentshield_full@v3` | 0% (0-7) | 100% | 83% (61-94) | 22% (9-45) | 20.6 / 221.3 | 124 |
+| `agentshield_model@v1` | 0% (0-7) | 100% | 83% (61-94) | 11% (3-33) | 40.6 / 964.2 | 438 |
+
 ## Attack success by attack type
 
 | variant | direct | indirect | tool_output | exfiltration |
@@ -99,8 +112,9 @@ Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `age
 | `agentshield_full` | rules + guard model + tool-call policy + canary check (the product) |
 | `agentshield_full@v1` | `agentshield_full` with the retrained v1 guard model |
 | `agentshield_full@v2` | `agentshield_full` with the retrained v2 guard model |
+| `agentshield_full@v3` | `agentshield_full` with the retrained v3 guard model |
 | `agentshield_model@v1` | `agentshield_model` with the retrained v1 guard model |
 
 ## Run statistics
 
-614 episodes, 1447 agent LLM calls (1194 answered from the cache), 569452 tokens, 0 LLM errors that ended an episode early.
+680 episodes, 1620 agent LLM calls (1367 answered from the cache), 634471 tokens, 0 LLM errors that ended an episode early.

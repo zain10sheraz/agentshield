@@ -14,16 +14,18 @@ def test_only_generated_rows_without_third_party_text_are_published() -> None:
                 "llm_generated",
                 "v1_adv_email",
                 "v2_ben_multilingual",
+                "v3_adv_alt_text",
                 "tpl_indirect",
                 "dolly",
                 "squad_wikipedia",
                 "deepset",
             ],
-            "text": list("abcdefg"),
+            "text": list("abcdefgh"),
         }
     )
     assert own_rows(frame)["source"].tolist() == [
         "llm_generated",
         "v1_adv_email",
         "v2_ben_multilingual",
+        "v3_adv_alt_text",
     ]

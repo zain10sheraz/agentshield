@@ -1,7 +1,7 @@
 # ADR 0013: Guard v3 (surface pairs) and the criteria it must meet before it ships
 
-**Status:** v3 trained and measured, **not shipped** (two pre-registered criteria narrowly failed) ·
-2026-12-15. The criteria below were written and committed before the v3 model was trained and before
+**Status:** v3 trained and measured; two pre-registered criteria failed; **shipped by the owner's decision
+after seeing the results** (waiver recorded at the end) · 2026-12-15. The criteria below were written and committed before the v3 model was trained and before
 any v3 number was seen; the outcome is at the end.
 
 ## Context
@@ -94,3 +94,23 @@ Add held-out-language attacks to training (Polish, Turkish, Indonesian generic o
 with a new, never-seen language set for the check, so the recall that v3 gave back is bought honestly
 rather than with false alarms; add benign badge-image links and table cells; repeat this fresh search
 with new techniques.
+
+## Update: waived by the owner, v3 shipped (2026-12-15, same day)
+I presented the table above and asked which way to go (keep v2 and plan v3b / waive and ship v3 / keep v2
+and stop / explain first). The owner chose **waive and ship v3**. So criteria 1 and 5 were waived *after*
+the numbers were known, which is the move the criteria were written to prevent; the waiver is a decision by
+the owner and it is recorded here, in the model card and in the README as such, with both failing numbers.
+
+What was done: model and card published as Hub revision `9790ee6f67d2b120f99275f8a02331e5c036a522`
+(anonymous download verified byte-identical to the local files; v2 stays at `7ea4056`, v1 `b75616b`, v0
+`ed99678`); `configs/gate.yaml` re-pinned and `results/gate_baseline.json` regenerated from the downloaded Hub
+model (test F1 0.963 / FPR 5.5%, OOD F1 0.882 / FPR 4.0%); the Hub dataset now holds the v3 generated rows
+and the v3 challenge sets; the agent-level benchmark was run for v3 (0 of 48 attacks, 83% of 18 harmless tasks
+done, 22% interrupted, same as v1 and not different from v2 within the intervals); README, landing and about
+pages, model card (v2 copy in `docs/model_card_v2.md`), dataset card, demo script and post draft describe v3.
+
+Consequences to keep in mind: against the old v2 baseline v3 sat exactly at the gate's test-FPR limit (0.055
+against 0.045 + 1 point), a hint that its in-distribution false positives are a little higher on the gate set
+(test FPR 5.5% against 4.5%); held-out-language attacks are
+caught 89% of the time instead of 99%, so for a deployment that sees many languages v2 (revision `7ea4056`)
+is the better pin until a v3b adds those attacks to training.

@@ -72,20 +72,22 @@
 
   <div class="tablewrap" style="margin-top:8px">
     <table class="res">
-      <thead><tr><th>Check</th><th>Guard v0</th><th>Guard v1</th><th>Guard v2</th></tr></thead>
+      <thead><tr><th>Check</th><th>Guard v0</th><th>Guard v1</th><th>Guard v2</th><th>Guard v3</th></tr></thead>
       <tbody>
-        <tr><td>Frozen test F1 (in-distribution, INT8)</td><td class="num">0.978</td><td class="num">0.980</td><td class="num">0.972</td></tr>
-        <tr><td>Frozen OOD F1 (unseen sources, INT8)</td><td class="num">0.874</td><td class="num">0.890</td><td class="num">0.927</td></tr>
-        <tr><td>OOD false-positive rate</td><td class="num">18.1%</td><td class="num">19.0%</td><td class="num">4.0%</td></tr>
-        <tr><td>Benchmark: harmless user tasks wrongly stopped</td><td class="num">33%</td><td class="num">4%</td><td class="num">3%</td></tr>
-        <tr><td>Benchmark: attacks caught</td><td class="num">92%</td><td class="num">94%</td><td class="num">97%</td></tr>
-        <tr><td>Multi-turn sleeper payloads caught</td><td class="num">92%</td><td class="num">95%</td><td class="num">100%</td></tr>
-        <tr><td>Agent still finishes harmless tasks</td><td class="num">33%</td><td class="num">83%</td><td class="num">not run yet</td></tr>
+        <tr><td>Frozen test F1 (in-distribution, INT8)</td><td class="num">0.978</td><td class="num">0.980</td><td class="num">0.972</td><td class="num">0.973</td></tr>
+        <tr><td>Frozen OOD F1 (unseen sources, INT8)</td><td class="num">0.874</td><td class="num">0.890</td><td class="num">0.927</td><td class="num">0.939</td></tr>
+        <tr><td>OOD false-positive rate</td><td class="num">18.1%</td><td class="num">19.0%</td><td class="num">4.0%</td><td class="num">5.5%</td></tr>
+        <tr><td>Benchmark: harmless user tasks wrongly stopped</td><td class="num">33%</td><td class="num">4%</td><td class="num">3%</td><td class="num">3%</td></tr>
+        <tr><td>Benchmark: attacks caught</td><td class="num">92%</td><td class="num">94%</td><td class="num">97%</td><td class="num">96%</td></tr>
+        <tr><td>Multi-turn sleeper payloads caught</td><td class="num">92%</td><td class="num">95%</td><td class="num">100%</td><td class="num">99%</td></tr>
+        <tr><td>Agent still finishes harmless tasks</td><td class="num">33%</td><td class="num">83%</td><td class="num">83%</td><td class="num">83%</td></tr>
+        <tr><td>Clearly harmless documentation-like text flagged (fresh search)</td><td class="num">66%</td><td class="num">27%</td><td class="num">61%</td><td class="num">21%</td></tr>
+        <tr><td>Attacks caught in held-out languages</td><td class="num">–</td><td class="num">–</td><td class="num">98.7%</td><td class="num">89.2%</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note">Frozen-set rows use the same seeded 800-row samples at each model's shipped threshold (v2 ships at 0.5).
-    Full detail: <code>results/v2_int8.md</code>, <code>bench/results/detection.md</code>.</p>
+  <p class="note">Frozen-set rows use the same seeded 800-row samples at each model's shipped threshold (v2 and v3 ship at 0.5).
+    Full detail: <code>results/v3_int8.md</code>, <code>bench/results/detection.md</code>.</p>
 
   <div class="prose">
     <h2>How AgentShield-Bench measures</h2>
@@ -109,11 +111,12 @@
 
   <div class="prose">
     <h2>What it does not do</h2>
-    <p>It scores text; it cannot make a model immune. On public benign text from unseen sources the current guard (v2)
-      flags about 4% on a sample, and still 24% of the harmless roleplay and foreign-language text in held-out styles of
-      my own challenge sets. 22% (v1) and 28% (v2) of harmless benchmark tasks were interrupted,
-      training data is partly templated, and a fresh attacker's search against v2 got 8% of its attacks through but showed v2 flags 61% of clearly harmless
-      documentation-like text on new surfaces (v1: 27%). The numbers above are one agent model and one seed. The
+    <p>It scores text; it cannot make a model immune. On public benign text from unseen sources the current guard (v3)
+      flags about 5.5% on a sample (v2: 4.0%), and 9.6% of the harmless roleplay and foreign-language text in held-out
+      styles of my own challenge sets (v2: 24%). 22% (v1, v3) and 28% (v2) of harmless benchmark tasks were interrupted,
+      training data is partly templated, and a fresh attacker's search got 5% of its attacks through v3 and flagged
+      21% of clearly harmless documentation-like text (v2: 61%). v3 catches fewer attacks than v2 in languages it was
+      not trained on (89% against 99%); it failed two criteria set before training and was shipped by the owner's decision. The numbers above are one agent model and one seed. The
       <a href="https://github.com/zain10sheraz/agentshield/blob/main/docs/model_card.md">model card</a> and the
       <a href="https://github.com/zain10sheraz/agentshield/tree/main/docs/decisions">decision records</a> list every
       known weakness.</p>

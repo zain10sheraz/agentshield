@@ -26,3 +26,11 @@ def test_files_match_what_the_runtime_and_gate_need() -> None:
 
     assert "guard.json" in get_model.FILES and "tokenizer.json" in get_model.FILES
     assert any(f in get_model.FILES for f in MODEL_FILES)
+
+
+def test_a_folder_is_current_only_for_the_revision_it_was_downloaded_at(tmp_path: Path) -> None:
+    """File sizes alone are not enough: guard v2 and v3 have the same byte size."""
+    assert not get_model.is_current(tmp_path, "abc")  # no marker: an old download, refetch
+    (tmp_path / get_model.MARKER).write_text("abc\n", encoding="utf-8")
+    assert get_model.is_current(tmp_path, "abc")
+    assert not get_model.is_current(tmp_path, "def")  # the pin moved: refetch

@@ -39,14 +39,14 @@ def test_landing_numbers_match_the_committed_benchmark() -> None:
 
     report = Path("bench/results/latest.md").read_text(encoding="utf-8")
     page = make().get("/").text
-    full_v1 = re.search(
-        r"`agentshield_full@v1` \| (\d+)%[^|]*\|[^|]*\| (\d+)%[^|]*\| (\d+)%", report
+    full_v3 = re.search(
+        r"`agentshield_full@v3` \| (\d+)%[^|]*\|[^|]*\| (\d+)%[^|]*\| (\d+)%", report
     )
     none = re.search(r"\| `none` \| (\d+)%", report)
-    assert full_v1 and none
+    assert full_v3 and none
     assert f"{none.group(1)}%" in page  # unprotected attack success
-    assert full_v1.group(2) + "%" in page  # harmless tasks done with v1
-    assert full_v1.group(3) + "%" in page  # tasks interrupted with v1
+    assert full_v3.group(2) + "%" in page  # harmless tasks done with v3
+    assert full_v3.group(3) + "%" in page  # tasks interrupted with v3
 
 
 def test_dashboard_and_data_endpoints_need_a_session() -> None:

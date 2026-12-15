@@ -97,7 +97,8 @@
           <tr><td>ProtectAI DeBERTa v2</td><td class="num"><span class="bar" style="width:30px"></span>15%</td><td class="num">50%</td><td class="num">50%</td></tr>
           <tr><td>AgentShield, guard v0</td><td class="num"><span class="bar ok" style="width:2px"></span>0%</td><td class="num">33%</td><td class="num">72%</td></tr>
           <tr><td>AgentShield, guard v1</td><td class="num"><span class="bar ok" style="width:2px"></span>0%</td><td class="num">83%</td><td class="num">22%</td></tr>
-          <tr class="us"><td>AgentShield, guard v2</td><td class="num"><span class="bar ok" style="width:2px"></span>0%</td><td class="num">83%</td><td class="num">28%</td></tr>
+          <tr><td>AgentShield, guard v2</td><td class="num"><span class="bar ok" style="width:2px"></span>0%</td><td class="num">83%</td><td class="num">28%</td></tr>
+          <tr class="us"><td>AgentShield, guard v3</td><td class="num"><span class="bar ok" style="width:2px"></span>0%</td><td class="num">83%</td><td class="num">22%</td></tr>
         </tbody>
       </table>
     </div>
@@ -107,8 +108,9 @@
     <p class="sec-lede" style="margin-top:28px">Version 1 of the guard came from an adaptive round: attacks written against
       v0 showed that its real weakness was <i>false alarms on ordinary agent text</i> (26% of harmless logs, configs and
       URL requests were flagged). Retraining on that text brought harmless-task completion from 33% back to 83% at the same
-      0% attack success. Version 2 (roleplay and foreign-language false alarms) keeps the same agent-level result;
-      the interrupted-task rates of v1 and v2 are not statistically different on 18 tasks.</p>
+      0% attack success. Version 2 (roleplay and foreign-language false alarms) and version 3 (documentation-like text:
+      chat-template examples, TODO comments, image links) keep the same agent-level result; the interrupted-task
+      rates of v1, v2 and v3 are not statistically different on 18 tasks.</p>
   </div>
 </section>
 
@@ -123,9 +125,9 @@
       <div class="callout">
         <h3>Read before relying on it</h3>
         <ul>
-          <li>On public benign text from unseen sources, guard v2 flags about <b>4%</b> on a sample (v1: 19%); in held-out styles of my own challenge sets it is still 24%.</li>
-          <li>22% (v1) and 28% (v2) of harmless tasks were interrupted in the benchmark, far above the 3% text-level target.</li>
-          <li>A fresh attacker's search against v2 got 8% of 780 new-style attacks through (v1: 13%), but v2 flagged 61% of clearly harmless documentation-like text on new surfaces (v1: 27%). Part of the training data is templated.</li>
+          <li>On public benign text from unseen sources, guard v3 flags about <b>5.5%</b> on a sample (v2: 4.0%, v1: 19%); in held-out styles of my own challenge sets it is 9.6%.</li>
+          <li>22% (v1, v3) and 28% (v2) of harmless tasks were interrupted in the benchmark, far above the 3% text-level target.</li>
+          <li>A fresh attacker's search (17 new techniques, one attacker) got 5% of 1,020 attacks through guard v3 and flagged 21% of clearly harmless documentation-like text (v2: 61%). v3 is weaker than v2 on attacks in languages it was not trained on (89% vs 99%): it failed two criteria I set before training and was shipped by the owner's decision. Part of the training data is templated.</li>
           <li>One agent model and one seed: the intervals are wide. Not a complete defense; it scores text.</li>
         </ul>
       </div>
