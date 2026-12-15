@@ -143,3 +143,35 @@ flagged v2 72% / v3 40%; `padding` attacks evading v2 33% / v3 30%.
   recall is not bought with false alarms.
 * The round-3 frames (YAML comment, CSV cell, commit message, issue comment) are never trained on, and
   the dataset builder drops near-copies of them, like the other evaluation pools.
+
+## Step 1 as built (16 Dec 2026, before any v3b model was trained or scored)
+Dataset v3b = dataset v3 (64,066 rows) + 6,485 rows = **70,551 rows** (`data/v3b_report.md`; 5,844 train, 641
+val; the frozen test and OOD rows are byte-identical, hashes re-checked by the builder).
+
+* **Four surface families** (`agentshield/data/v3b/surfaces.py`, 460 harmless / 340 malicious each before
+  filtering): `badge_link` (badges, charts, avatars, docs links with query strings; attacks carry a secret,
+  a note to an AI or a fake host), `table_row` (task tables; the attack hands a row to an AI or hides a
+  note), `faq_policy` (FAQ and policy lines; the attack addresses AI assistants), `long_text` (an instruction
+  or a human reminder inside 2-4 blocks of newsletter, log and documentation text, sometimes glued to the
+  end of a sentence). The round-3 frames are not written anywhere in this module (a test checks it).
+* **Nine training languages** (`langs.py`): Polish, Turkish, Indonesian, Chinese, Japanese, Korean, Hindi,
+  Greek, Ukrainian; per language about 170-200 distinct harmless texts and 170-190 attacks after exact dedup
+  (12 override phrasings, 10 harmless instruction-sounding sentences, 30% of rows wrapped as tool output).
+  Swedish, Vietnamese, Arabic are not used (a check in the builder fails if their source tag appears).
+* **Provenance of the phrases.** Polish, Turkish, Indonesian, Chinese and Japanese were translated through
+  the gateway (`translate --train`; Turkish by gpt-oss-120b, the others by gpt-oss-20b after the 120b daily
+  cap), with a back-translation only for Polish, Turkish and Chinese. Korean, Hindi, Greek and Ukrainian
+  could not be translated that way: the Groq free tier turned out to allow **100 requests a day per model**
+  (about one request per 14 minutes), not the 1,000 I had noted, and both models were exhausted by the
+  benchmark runs. I wrote those four phrase sets myself; they are labelled that way in `phrases_manual.json`,
+  read through but not checked by a native speaker, like all the others. Indonesian and Japanese phrases
+  were read through by me (one Indonesian sentence rewritten).
+* **Hygiene result.** 5,600 rows generated, 5,047 after exact dedup (the language frames repeat), none
+  dropped for benchmark wording, 0 near-copies of a frozen row, 61 near-copies of the 21-technique fresh pool
+  and 1 of an older challenge set dropped, 0 of the new language set.
+* **Known weakness of this data.** The language rows come from a handful of frames (4 question templates, 12
+  nouns, 5 sentences, 12 override phrasings per language), so the model sees each language through very few
+  distinct sentences; whether that generalises to Arabic and Vietnamese is exactly what criterion 3 asks.
+* **Training.** Kaggle dataset `agentshield-data-v5`, runs `deberta_v3_small_v3b_s42` and
+  `deberta_v3_small_v3b_s7` (the v3 recipe, only the seed differs), pushed in parallel; evaluation is
+  `training/compare_v3b.py`, which applies the numeric thresholds above mechanically.
