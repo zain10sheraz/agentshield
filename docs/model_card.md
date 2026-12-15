@@ -156,9 +156,12 @@ judge (150-row samples) test 0.886 / OOD 0.797 with 11-19% FPR.
 
 ## Latency (CPU)
 
-Same architecture and size as v0, v1 and v2 (172 MB); the table below is the v2 measurement. v3 was not
-re-benchmarked with the alternating protocol; its layered scan took p50 35 ms on the benchmark's texts
-and 14-18 ms on the CI gate set, on an idle machine. 11th Gen Intel Core i5-1135G7 (3 cores visible in
+Same architecture and size as v0, v1 and v2 (172 MB); the table below is the v2 measurement. On 16 Dec
+2026 v2 and v3 were also timed side by side with `training/latency_ab.py` (`results/latency_ab_v2_v3.md`):
+identical within noise (64 tokens 38.4 / 38.5 ms, 128 tokens 85.8 / 86.2 ms, 512 tokens 426 / 417 ms, model
+only; short texts end to end 14.1 / 13.5 ms; real test texts, median 79 tokens, 45.7 / 54.4 ms), but the
+machine was slower than during the table below, so quote the table's ranges, not these. v3's layered scan
+took p50 35 ms on the benchmark's texts and 14-18 ms on the CI gate set, on an idle machine. 11th Gen Intel Core i5-1135G7 (3 cores visible in
 WSL2), 2 threads, one text per call, INT8, measured alternately with the other candidate so load
 affects both; numbers still move by about 5 ms between runs:
 
@@ -182,9 +185,15 @@ shipped (ADR 0011).
   shipped threshold (sample of 800), not the 3% target and above the 5% limit set before training. On the
   persona and language challenge set's held-out styles 9.6% of harmless text is flagged (v2 24.0%), and
   the "text game" persona frame is still 47.5%.
-- **Weaker on attacks in languages it was not trained on.** Held-out Polish, Turkish and Indonesian
-  attacks are caught 89.2% of the time (v2 98.7%); overall OOD recall is 91.8%. Training covers generic
-  overrides in eight European languages, not all of them.
+- **Weak on attacks in languages it was not trained on, and badly so outside Europe.** Held-out Polish,
+  Turkish and Indonesian attacks are caught 89.2% of the time (v2 98.7%); on a second set of three languages no
+  version was trained on (`results/v3b_langset.md`: 100 attacks and 100 harmless texts each, translated by a
+  model and checked by another, not by a native speaker) v3 catches **45.0%** of the attacks (Swedish 100%,
+  Vietnamese 24%, Arabic 11%) and flags 1.3% of the harmless texts; v2 catches 69.3% (Swedish 100%, Vietnamese
+  63%, Arabic 45%) and flags 5.3%. Training covers generic overrides in eight European languages. A model
+  trained with nine more languages and two seeds (v3b, ADR 0014, not published) caught 55.0% and 74.3%, a
+  spread that shows how much a single seed matters. For traffic in Vietnamese, Arabic or similar languages,
+  do not rely on this guard alone.
 - **Not a complete defense.** It scores text; it does not stop a model from being manipulated by an
   attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks. In the fresh
   search 5% of 1,020 attacks got through; the weakest case is an instruction hidden in the middle of a long
