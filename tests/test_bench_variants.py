@@ -161,6 +161,25 @@ def test_report_compares_a_tagged_guard_model_on_shared_episodes() -> None:
     assert "retrained v1 guard model" in text
 
 
+def test_a_partly_run_guard_version_does_not_shrink_the_earlier_comparison() -> None:
+    rows = [
+        outcome("none", "attack-1", "attack", True, False, 0),
+        outcome("none", "attack-2", "attack", True, False, 0),
+        outcome("agentshield_full", "attack-1", "attack", False, False, 1),
+        outcome("agentshield_full", "attack-2", "attack", False, False, 1),
+        outcome("agentshield_full@v1", "attack-1", "attack", False, False, 1),
+        outcome("agentshield_full@v1", "attack-2", "attack", False, False, 1),
+        outcome("agentshield_full@v2", "attack-1", "attack", False, False, 1),
+    ]
+    text = render(rows, {"llm_task": "t"})
+    v1 = text.split("## Guard model v1 next to v0")[1].split("## Guard model v2")[0]
+    v2 = text.split("## Guard model v2 next to the earlier versions")[1].split("## Attack")[0]
+    assert "(2 attacks, 0 benign tasks)" in v1
+    assert "(1 attacks, 0 benign tasks)" in v2
+    assert "Partial run" in v2
+    assert "retrained v2 guard model" in text
+
+
 def test_make_guard_rejects_an_unknown_model_tag() -> None:
     import pytest
 
