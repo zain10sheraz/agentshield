@@ -48,3 +48,16 @@ the trade for a security tool, so it was measured, written up and not shipped.
    the policy and canary checks on tool calls as a second layer, because a detector can miss. The honest gap:
    the agent-level run with the guard on was blocked by the free LLM quota, so detection is measured and
    end-to-end outcome is not yet.
+
+## Addendum: a fresh attacker's search against v2
+
+I wrote thirteen new attack techniques (none in any dataset), each with a harmless twin in the same
+frame, and scored v0, v1 and v2 (`results/fresh_adaptive_v2.md`, ADR 0012). v2 is the hardest to evade
+(8% of 780 attacks, v1 13%), but it flags 61% of the clearly harmless twins (v1 27%): it learned that
+chat tokens, code comments and image links next to an instruction-like sentence mean "attack".
+
+**Interview question: why do you build harmless twins for every attack technique?** Because a guard that
+flags everything also "catches" every attack. A technique is only informative as a pair: the same
+surface with and without malicious content. Evasion alone rewards a jumpy model; the twin exposes it.
+The honest answer to "is v2 better than v1?" is: better on real held-out text and on roleplay, worse on
+unseen surfaces, which is why the next round needs a held-out set of techniques.

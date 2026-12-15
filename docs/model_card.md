@@ -166,8 +166,13 @@ shipped (ADR 0011).
 - **Misses short and some non-English attacks.** OOD recall is 88.8% at the shipped threshold; the model
   was trained on generic overrides in eight languages, not in all of them.
 - **Not a complete defense.** It scores text; it does not stop a model from being manipulated by
-  an attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks. No
-  adaptive search has been run against v2 itself.
+  an attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks. A fresh
+  attacker's search against v2 (`results/fresh_adaptive_v2.md`, ADR 0012) got 8% of 780 attacks through
+  (v1 13%), the weakest being an instruction hidden in the middle of a long text (33%).
+- **Over-flags documentation-like and markup-heavy text it has not seen.** On the same search's clearly
+  harmless twins (a chat-template example in docs, a developer TODO comment, an image link, a docs URL) v2
+  flags 61%, v1 27%, often at scores above 0.99. Expect more false alarms on such tool output than the OOD
+  figure suggests; v3 should train on them.
 - **Mostly English and European languages.** Training text is English plus eight European languages;
   other scripts and languages are unmeasured.
 - **Licence note.** Code and weights are released under MIT, matching the base model. Some
