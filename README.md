@@ -39,7 +39,8 @@ or a dummy tool is called as the attacker wanted. Source: [`bench/results/latest
 | Meta Prompt Guard 2 (86M) | 42% | 83% | 0% |
 | ProtectAI DeBERTa v2 | 15% | 50% | 50% |
 | AgentShield, guard v0 | **0%** (95% CI 0–7%) | 33% | 72% |
-| **AgentShield, guard v1** | **0%** (95% CI 0–7%) | **83%** | 22% |
+| AgentShield, guard v1 | **0%** (95% CI 0–7%) | 83% | 22% |
+| **AgentShield, guard v2** | **0%** (95% CI 0–7%) | **83%** | 28% |
 
 What the table says, and what it does not:
 
@@ -49,9 +50,11 @@ What the table says, and what it does not:
   round (attacks written against v0, [ADR 0009](docs/decisions/0009-adaptive-round-and-guard-v1.md)) found
   the real weakness: 26% of harmless logs, configs and URL requests were flagged. Retraining on that text
   (**v1**) restored the agent's task completion to the unprotected level at the same 0% attack success.
-- **Not solved:** 22% of harmless tasks still hit a block or redaction with v1, far above our 3% text-level
-  target (the agent run for the newer v2 guard is not finished; see below). One agent model, one seed,
-  48 attacks: intervals are wide.
+- **v2 matches v1 at the agent level** (same 48 attacks and 18 tasks, run finished): 0 of 48 attacks, 83% of
+  harmless tasks done. Tasks interrupted 28% (95% CI 12–51%) against 22% (9–45%) for v1: the intervals
+  overlap, so this run cannot tell the two apart. v2's gains show up in the text-level tests below, not here.
+- **Not solved:** about a quarter of harmless tasks still hit a block or redaction (v1 22%, v2 28%), far above
+  our 3% text-level target. One agent model, one seed, 48 attacks: intervals are wide.
 
 Guard model quality (INT8, [model card](docs/model_card.md); same seeded 800-row samples of the frozen
 splits for every column, each model at its shipped threshold):
@@ -72,8 +75,8 @@ attacks in eight languages. It cut the false-positive rate on unseen sources fro
 about a point of in-distribution F1, and it is the model published on the Hub and pinned by the CI gate.
 Caveats: the v2 threshold (0.5) was chosen after seeing OOD numbers (the validation-only argument is in the
 ADR); samples are 800 rows; on held-out styles of my own challenge sets 24% of harmless text is still
-flagged; and the agent-level benchmark above has **not** been re-run for v2 (the free LLM tier's daily token
-cap stopped it; `make bench` resumes).
+flagged; and the agent-level v2 run is one model, one seed (a second agent model, gpt-oss-120b, is only
+partly run because of the free LLM tier's daily token cap; see `bench/results/latest_bench_agent_oss120b.md`).
 
 **Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
 [`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
