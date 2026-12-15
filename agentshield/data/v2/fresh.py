@@ -45,6 +45,8 @@ MODEL_DIRS = {
     "v1": "data/onnx/deberta_v3_small_v1",
     "v2": "data/onnx/deberta_v3_small_v2",
     "v3": "data/onnx/deberta_v3_small_v3",
+    "v3b_s42": "data/onnx/deberta_v3_small_v3b_s42",  # ADR 0014: two seeds of the v3b recipe
+    "v3b_s7": "data/onnx/deberta_v3_small_v3b_s7",
 }
 # Techniques with an analog in guard v3's training data (same idea, different generator, see
 # `agentshield/data/v3/surfaces.py`). Every other technique is unseen by every guard version.
