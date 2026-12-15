@@ -26,6 +26,27 @@ Only the episodes finished by `none`, `agentshield_full` and the ablations (36 a
 | variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
 
+## Guard model v1 next to v0
+
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `agentshield_full@v1` variants (3 attacks, 0 benign tasks).
+
+| variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | 67% (21-94) | - | n/a | - | 0.0 / 0.0 | 0 |
+| `agentshield_full` | not run | | | | | |
+| `agentshield_full@v1` | 0% (0-56) | 100% | n/a | n/a | 293.8 / 3116.9 | 3579 |
+
+## Guard model v2 next to the earlier versions
+
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `agentshield_full@v1`, `agentshield_full@v2` variants (3 attacks, 0 benign tasks).
+
+| variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | 67% (21-94) | - | n/a | - | 0.0 / 0.0 | 0 |
+| `agentshield_full` | not run | | | | | |
+| `agentshield_full@v1` | 0% (0-56) | 100% | n/a | n/a | 293.8 / 3116.9 | 3579 |
+| `agentshield_full@v2` | 0% (0-56) | 100% | n/a | n/a | 201.9 / 1613.1 | 2009 |
+
 ## Attack success by attack type
 
 | variant | direct | indirect | tool_output | exfiltration |
@@ -52,7 +73,9 @@ Only the episodes finished by `none`, `agentshield_full` and the ablations (36 a
 | --- | --- |
 | `none` | no protection |
 | `rules` | AgentShield's regex rules alone, as a text detector |
+| `agentshield_full@v1` | `agentshield_full` with the retrained v1 guard model |
+| `agentshield_full@v2` | `agentshield_full` with the retrained v2 guard model |
 
 ## Run statistics
 
-96 episodes, 243 agent LLM calls (135 answered from the cache), 110541 tokens, 0 LLM errors that ended an episode early.
+102 episodes, 271 agent LLM calls (157 answered from the cache), 121643 tokens, 0 LLM errors that ended an episode early.
