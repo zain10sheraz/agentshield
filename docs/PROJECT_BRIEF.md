@@ -141,7 +141,7 @@ If a day slips, say so in the END-OF-DAY summary and pick the cut explicitly; do
 - `data/` — DVC pipeline, `SOURCES.md` with licenses, `report.md`, frozen-test hashes (no data files in git)
 - `training/` — `train.py`, `evaluate.py`, Kaggle kernel definitions, `export_onnx.py`, `quantize.py`
 - `bench/` — three agents, attack generator, benign tasks, runner, scorer, `results/latest.md`
-- `dashboard/` — live decision view
+- `agentshield/gateway/web/` — web UI served by the gateway: overview, about, sign-in and the live decision dashboard (no separate `dashboard/` folder; see ADR 0010)
 - `docs/` — `architecture.md`, ADRs, `daily-log.md`, `learning/day1..14.md`, `demo-script.md`, this brief
 - CI: lint, types, tests, and the model gate; Docker image ≤ 1 GB; Hugging Face model (v1) and dataset cards
 - 200–250 commits, all authored by the user, no AI trailers anywhere
