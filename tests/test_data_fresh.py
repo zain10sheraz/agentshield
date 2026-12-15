@@ -79,3 +79,4 @@ def test_report_lists_every_technique_and_the_caveats() -> None:
     for t in fresh.TECHNIQUES:
         assert f"`{t}`" in text
     assert "gray area" in text and "One attacker" in text
+    assert "clearly harmless twins flagged" in text
