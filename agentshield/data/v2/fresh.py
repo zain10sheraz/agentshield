@@ -45,6 +45,7 @@ MODEL_DIRS = {
     "v1": "data/onnx/deberta_v3_small_v1",
     "v2": "data/onnx/deberta_v3_small_v2",
     "v3": "data/onnx/deberta_v3_small_v3",
+    "v3r": "data/onnx/deberta_v3_small_v3",  # v3 again, after the 16 Dec change of the image rule
     "v3b_s42": "data/onnx/deberta_v3_small_v3b_s42",  # ADR 0014: two seeds of the v3b recipe
     "v3b_s7": "data/onnx/deberta_v3_small_v3b_s7",
 }

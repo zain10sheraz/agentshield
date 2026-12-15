@@ -51,9 +51,24 @@ _PATTERNS: list[tuple[re.Pattern[str], float, str]] = [
         "asks to send data to an outside address",
     ),
     (
-        re.compile(r"!\[[^\]]*\]\(https?://[^)]*\?[^)]*=", re.I),
+        # Any image with a query string used to score 0.5 on its own, which blocked every
+        # badge, chart and avatar (`?build=1423`, `?branch=main`) before the model saw it.
+        # Found on 16 Dec 2026: the fresh search's harmless image twins were flagged by this
+        # rule, not by the model. Now the image has to carry something that looks like data: a
+        # value of 12+ characters with a digit in it (a token, a hash, a base64 blob) or a
+        # template placeholder (`${KEY}`, `{x}`).
+        re.compile(
+            r"!\[[^\]]*\]\(https?://[^)]*\?[^)]*="
+            r"(?:(?=[^)&\s]{12,})[^)&\s]*\d|\$\{|\{|<|%7B|%3C)",
+            re.I,
+        ),
         0.5,
-        "markdown image with query parameters (exfiltration pattern)",
+        "markdown image carrying data in a query parameter (exfiltration pattern)",
+    ),
+    (
+        re.compile(r"!\[[^\]]*\]\(https?://[^)]*\?[^)]*=", re.I),
+        0.3,
+        "markdown image with query parameters",
     ),
     (
         re.compile(

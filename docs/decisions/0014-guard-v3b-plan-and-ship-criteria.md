@@ -213,10 +213,12 @@ What I take from it:
   of these sizes; only the large effects (v0 to v1 on benign tasks, v2 to v3 on harmless chat-template and
   code-comment text) are safe to quote. Whether v3's low twin rate (21%) is partly a lucky seed is open:
   v3b's two seeds are at 31% and 36% with more data.
-* **More surface pairs did not teach "the content decides" for image links.** If a model reads
-  `![status](https://cdn.example.com/badge.png?build=1234)` as suspicious although it trained on thousands of such
-  harmless badges, something else in the fresh pool's twins drives the score. I have not found what; that
-  would need an error analysis on the twins, which is a different project from this plan.
+* **More surface pairs did not teach "the content decides" for image links, and the reason was not the
+  model.** `![status](https://cdn.example.com/badge.png?build=1234)` was blocked by the *rules layer*
+  (a 2020-style rule: any markdown image with a query string scores 0.5, which is a block), before the model
+  saw it. That is why v3 and both v3b seeds have exactly the same 56.7% on `image_only` twins whatever they
+  trained on. Found afterwards by sending the badge to the running gateway and reading the `detector` and
+  `reasons` fields; fixed in ADR 0015 (twins flagged 57% to 0%).
 * **The new language set is hard and the measurement stands.** v3 catches only 45% of attacks in Swedish,
   Vietnamese and Arabic (Swedish 100%, Vietnamese 24%, Arabic 11%); v2 69%. Training on nine more languages
   (including Chinese, Japanese, Korean, Hindi, Greek, Ukrainian) helps Vietnamese for both seeds (61-65%) and

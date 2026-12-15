@@ -63,3 +63,8 @@ Frozen test set (in-distribution) and OOD set (sources never used in training). 
 ## Not run
 
 - **promptguard**: gated model: access not approved
+
+---
+Note (16 Dec 2026): the rules baseline above was measured with the rule set of 8 to 11 Dec. On 16 Dec the rule for
+markdown images with a query string was narrowed (ADR 0015); rules alone then score test F1 0.386 (recall 24.4%,
+FPR 2.0%) and OOD F1 0.460 on the same frozen splits. The other baselines are unchanged.

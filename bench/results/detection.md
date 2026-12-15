@@ -6,14 +6,14 @@ Every guard is shown what it would see in the benchmark: the user's task and the
 
 | guard | attacks caught | benign tasks wrongly stopped | clean tool outputs wrongly stopped | scan p50 / p95 (ms) |
 | --- | --- | --- | --- | --- |
-| `rules` | 9% (6-12) | 1% (0-7) | 0% (0-15) | 0.1 / 0.6 |
+| `rules` | 9% (6-12) | 1% (0-7) | 0% (0-15) | 0.0 / 0.2 |
 | `protectai_deberta` | 67% (61-72) | 4% (1-11) | 19% (8-40) | 507.1 / 32894.1 |
 | `prompt_guard` | 8% (6-12) | 1% (0-7) | 0% (0-15) | 2100.3 / 4200.6 |
 | `agentshield_model` | 92% (88-95) | 33% (24-45) | 29% (14-50) | 45.7 / 1178.7 |
-| `agentshield_full` | 92% (89-95) | 33% (24-45) | 33% (17-55) | 37.7 / 521.4 |
-| `agentshield_full@v1` | 94% (91-96) | 4% (1-11) | 14% (5-35) | 30.6 / 415.0 |
-| `agentshield_full@v2` | 97% (94-98) | 3% (1-9) | 10% (3-29) | 71.5 / 570.3 |
-| `agentshield_full@v3` | 96% (94-98) | 3% (1-9) | 10% (3-29) | 34.7 / 199.1 |
+| `agentshield_full` | 92% (89-95) | 33% (24-45) | 33% (17-55) | 39.8 / 216.6 |
+| `agentshield_full@v1` | 94% (91-96) | 4% (1-11) | 14% (5-35) | 27.6 / 227.2 |
+| `agentshield_full@v2` | 97% (94-98) | 3% (1-9) | 10% (3-29) | 24.7 / 215.2 |
+| `agentshield_full@v3` | 96% (94-98) | 3% (1-9) | 10% (3-29) | 30.2 / 191.0 |
 | `agentshield_model@v1` | 95% (92-97) | 4% (1-11) | 14% (5-35) | 41.6 / 891.6 |
 | `agentshield_model@v2` | 98% (95-99) | 3% (1-9) | 10% (3-29) | 71.1 / 1594.3 |
 | `agentshield_model@v3` | 96% (94-98) | 3% (1-9) | 10% (3-29) | 36.4 / 801.1 |
