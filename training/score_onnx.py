@@ -23,7 +23,11 @@ from agentshield.data.schema import text_hash  # noqa: E402
 from agentshield.detect.onnx_model import OnnxGuard  # noqa: E402
 
 CHUNK = 256
-PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet"}  # see training/kaggle_run.py
+PARQUET = {
+    "v1": "dataset.parquet",
+    "v2": "dataset_v1.parquet",
+    "v3": "dataset_v2.parquet",
+}  # see training/kaggle_run.py
 
 
 def main(
