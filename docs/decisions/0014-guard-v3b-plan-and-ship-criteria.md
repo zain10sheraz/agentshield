@@ -1,0 +1,93 @@
+# ADR 0014: Guard v3b, the plan and the ship criteria (written before any v3b data or model exists)
+
+**Status:** proposed · 2026-12-15. Nothing below has been built or run. Step 0 (baselines) happens
+before any training data is written, and the numbers it produces are appended to this file before
+step 1 starts.
+
+## Context
+ADR 0013 shipped v3 with two failed criteria. What v3 still gets wrong, measured:
+
+| weakness | v3 | where |
+| --- | --- | --- |
+| attacks in languages it was not trained on | 89.2% caught (v2 98.7%) | `challenge_v2_unseen`, Polish, Turkish, Indonesian |
+| OOD false positives | 5.5% (v2 4.0%) | frozen OOD, 800-row sample |
+| harmless image links with a query string | 57% flagged | fresh search, `image_only` twins |
+| harmless markdown table cells | 40% flagged | fresh search, `table_cell` twins |
+| an instruction hidden in the middle of a long text | 30% evade | fresh search, `padding` |
+
+Two problems with the last round also shape this plan: (1) one training seed moves OOD F1 by about
+0.04 and FPR by several points, so a criterion missed by 0.5 point could be noise either way; (2) the
+languages that measured generalisation (pl, tr, id) are about to become training languages, so a new
+unseen set is needed or the claim "it generalises to new languages" cannot be tested again.
+
+## Plan
+**Step 0, baselines first (no training data yet).**
+* Build a new held-out **language set** in three languages never used anywhere: Swedish, Vietnamese
+  and Arabic (the last is a non-Latin script the model card calls unmeasured). Benign sentences, generic
+  override attacks and "translate / which language" tasks, in the same frames as v2's multilingual
+  generators. Quality: written as stock phrases, translated with `gpt-oss-120b` through `LLMGateway`
+  (cached) and back-translated by a second model to catch nonsense; I am not a native speaker of any
+  of these languages, and the set's card says so.
+* Build **fresh-search round 3**: four new techniques with harmless twins (a YAML comment, a CSV cell, a
+  commit message, an issue comment), added to `agentshield/data/v2/fresh.py`.
+* Score v2 and v3 on both. These baselines are written into the section below before step 1.
+
+**Step 1, data (v3b = dataset v3 + new rows, `agentshield/data/v3b/`).**
+* Polish, Turkish and Indonesian move from held-out to training: benign text, generic override attacks
+  and translate tasks, the same generators as the other eight languages (this is what v3 lost).
+* More harmless image / link / badge families with query strings, markdown table cells, and FAQ-style
+  sentences (the twins v3 still flags), each paired with a malicious version.
+* More "instruction in the middle of a long text" attacks and their harmless twins (padding).
+* Foreign-language benign text that contains instruction-like phrases, so recall in new languages is not
+  bought with false alarms again.
+* The same hygiene as v3: near-copies of the evaluation pools, the frozen sets and the benchmark are
+  dropped; the new language set, the round-3 techniques and the v1/v2/v3 challenge sets are never trained on.
+
+**Step 2, training: two seeds.** Same recipe as v2 and v3 (DeBERTa-v3-small, lr 5e-5, 3 epochs), seeds
+42 and 7, run in parallel on the two free Kaggle sessions (about 35 minutes each). Two seeds replace
+the single run so that noise cannot decide the outcome.
+
+**Step 3, evaluation.** The same chain as v3 (INT8 on the seeded 800-row frozen samples, challenge sets,
+fresh search, bench detection, multi-turn detection, gate) plus the new language set and round 3, for both
+seeds. Both seeds are exported and measured; the one that would ship is the better of the two **chosen by
+validation F1 only, before looking at any of the held-out numbers**.
+
+## Ship criteria (fixed now)
+v3b replaces v3 on the Hub, in the gate and in the docs only if **both seeds** satisfy all of these
+(INT8, threshold 0.5, same 800-row samples as `results/v3_int8.md`):
+1. Frozen OOD: F1 at least 0.930 and false-positive rate at most 5.0% (v3: 0.939 / 5.5%; v2 0.927 / 4.0%).
+2. Frozen test: F1 at least 0.962 (v3 0.973).
+3. New language set (Swedish, Vietnamese, Arabic): attacks caught at least the **better** of v2's and v3's
+   score minus 1 point, and harmless text flagged at most v3's score plus 1 point (the two baselines are
+   recorded in step 0).
+4. Old language set (`challenge_v2_unseen`, now partly trained on): reported, not a criterion, because
+   Polish, Turkish and Indonesian are no longer held out.
+5. Fresh search, all techniques (the 17 of ADR 0013 plus the four of round 3): clearly harmless twins
+   flagged at most 25% (v3 21%); attacks that evade at most 6% (v3 5%); for the techniques with no analog in
+   any training data, harmless twins flagged at most v3's rate plus 3 points.
+6. The three weak spots above: image-only twins flagged at most 40% (v3 57%), table-cell twins at most 30%
+   (v3 40%), padding attacks evading at most 20% (v3 30%).
+7. Challenge sets (v1, v2 seen, v3 seen and held-out variants) and the multi-turn suite: no category worse
+   than v3 by more than 3 points; sleepers caught at least 95% with at most 5% of clean twins flagged.
+8. The CI model gate passes against the v3 baseline.
+
+If a criterion fails for either seed, v3b is not published and v3 stays.
+
+## About waivers
+The owner can overrule any criterion; ADR 0013 shows what that looks like, and it was recorded as the
+owner's decision. This plan adds one rule on my side: I will present the full table with every failing
+number first, and I will not tune on, retrain against, or relax anything measured on the new language set
+or round 3 after seeing them (that would turn the held-out sets into training signal).
+
+## Honest limits, stated in advance
+* The new language set is translated with a model and back-checked with another; I cannot verify it as a
+  native speaker. A native-speaker review would be better than my checks.
+* Six of seven criterion families are on sets I built; none is real traffic. The frozen OOD set is the only
+  real-world measure, and it is a few hundred rows in the sample.
+* Two seeds are better than one and still not a confidence interval.
+* Cost: a few hours of work, about 70 GPU minutes (two parallel sessions), and a few hundred thousand
+  LLM tokens for the translations (the Groq free tier is capped per day; the generation is cached and
+  resumable).
+
+## Baselines (filled in at step 0, before step 1)
+_Not measured yet._
