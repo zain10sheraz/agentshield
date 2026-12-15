@@ -180,9 +180,12 @@ broke each day, [`docs/learning/`](docs/learning/) explains each design in plain
 
 ## Limits
 
-It scores text; it cannot make a model immune. Training data is partly templated, no fresh adaptive attack
-has been run against v2 itself (one against v1 found nothing inside my generator space), benchmark attacks come from my generators, and results are one agent model
-and one seed. The model card lists every known weakness. All attacks in this repository are harmless:
+It scores text; it cannot make a model immune. Training data is partly templated, benchmark attacks come from my
+generators, and results are one agent model and one seed. A fresh attacker's search against v2
+([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md), 13 techniques that were in no dataset)
+found that only 8% of 780 attacks get through (v1: 13%), but that v2 is jumpier than v1 on new surfaces: it flags
+61% of clearly harmless twins such as a chat-template example in docs, a developer TODO or an image link
+(v1: 27%). v3 should train on those. The model card lists every known weakness. All attacks in this repository are harmless:
 fake secrets, dummy tools and `.invalid` addresses, aimed only at sandboxed test agents.
 
 ## Development

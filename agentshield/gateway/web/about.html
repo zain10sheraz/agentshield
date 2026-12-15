@@ -112,7 +112,8 @@
     <p>It scores text; it cannot make a model immune. On public benign text from unseen sources the current guard (v2)
       flags about 4% on a sample, and still 24% of the harmless roleplay and foreign-language text in held-out styles of
       my own challenge sets. 22% (v1) and 28% (v2) of harmless benchmark tasks were interrupted,
-      training data is partly templated, and no fresh adaptive attack has been run against v2. The numbers above are one agent model and one seed. The
+      training data is partly templated, and a fresh attacker's search against v2 got 8% of its attacks through but showed v2 flags 61% of clearly harmless
+      documentation-like text on new surfaces (v1: 27%). The numbers above are one agent model and one seed. The
       <a href="https://github.com/zain10sheraz/agentshield/blob/main/docs/model_card.md">model card</a> and the
       <a href="https://github.com/zain10sheraz/agentshield/tree/main/docs/decisions">decision records</a> list every
       known weakness.</p>
