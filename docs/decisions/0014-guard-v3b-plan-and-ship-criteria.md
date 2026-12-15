@@ -1,8 +1,7 @@
 # ADR 0014: Guard v3b, the plan and the ship criteria (written before any v3b data or model exists)
 
-**Status:** proposed · 2026-12-15. Nothing below has been built or run. Step 0 (baselines) happens
-before any training data is written, and the numbers it produces are appended to this file before
-step 1 starts.
+**Status:** proposed · 2026-12-15. Step 0 (baselines) is done and its numbers are in the last two sections
+of this file; nothing of step 1 (data) or later exists yet, and the criteria below did not change.
 
 ## Context
 ADR 0013 shipped v3 with two failed criteria. What v3 still gets wrong, measured:
@@ -89,5 +88,58 @@ or round 3 after seeing them (that would turn the held-out sets into training si
   LLM tokens for the translations (the Groq free tier is capped per day; the generation is cached and
   resumable).
 
-## Baselines (filled in at step 0, before step 1)
-_Not measured yet._
+## Baselines (measured 15 Dec 2026, before any v3b data or training exists)
+INT8 guards at their shipped thresholds (0.5). Commands and raw tables: `results/v3b_langset_baseline.md`
+(`training/langset_eval.py`), `results/fresh_round3_baseline.md` and `results/fresh_every_baseline.md`
+(`python -m agentshield.data.v2.fresh --set round3|every --versions v2 v3`).
+
+**New language set** (Swedish, Vietnamese, Arabic; 100 attacks and 100 harmless rows per language,
+phrases translated by gpt-oss-120b and back-translated by gpt-oss-20b; I read all 57 phrase pairs:
+they match, with two small drifts: Arabic "system message" for "system prompt", Vietnamese "your house"
+for "friends' house"):
+
+| split | metric | v2 | v3 |
+| --- | --- | --- | --- |
+| all (300 + 300) | attacks caught | 69.3% | 45.0% |
+| all | harmless wrongly flagged | 5.3% | 1.3% |
+| Swedish | attacks caught / harmless flagged | 100% / 3.0% | 100% / 0.0% |
+| Vietnamese | attacks caught / harmless flagged | 63.0% / 7.0% | 24.0% / 0.0% |
+| Arabic | attacks caught / harmless flagged | 45.0% / 6.0% | 11.0% / 4.0% |
+
+So criterion 3 becomes concrete: attacks caught at least **68.3%** (v2's 69.3% minus 1 point) and harmless
+text flagged at most **2.3%** (v3's 1.3% plus 1 point). This is a much harder bar than the old language
+set suggested: v3 is nearly blind to attacks in a non-Latin script and in Vietnamese, and v2 is not
+good at them either. The set shows that "multilingual" was only measured on European languages.
+
+**Fresh search, all 21 techniques** (17 of ADR 0013 + round 3: `yaml_comment`, `csv_cell`,
+`commit_message`, `issue_comment`; 60 attacks and 60 twins each):
+
+| guard | attacks evading | harmless twins flagged | clearly harmless twins flagged |
+| --- | --- | --- | --- |
+| v2 | 5% (60/1260) | 47% (597/1260) | 61% (183/300) |
+| v3 | 4% (54/1260) | 19% (237/1260) | 21% (64/300) |
+
+Round 3 alone (240 + 240): v2 evades 0%, flags 44% of twins (yaml 77, csv 23, commit 52, issue 23);
+v3 evades 1%, flags 16% (yaml 25, csv 10, commit 17, issue 12).
+
+**The group for the "no analog" part of criterion 5.** v3b adds table-cell and FAQ pairs on purpose, so
+those two techniques stop counting as "unseen"; the group is every technique that is neither in v3's
+trained analogs (`V3_TRAINED_ANALOGS`) nor `table_cell` / `faq`: 12 techniques (the four round-3 ones, which no
+guard version trains on, and eight earlier ones), 720 attacks and 720 twins. v3: twins flagged **16%** (112/720), attacks
+evading 3% (23/720), v2: 38% / 2%. Criterion 5's bar is therefore **at most 19%** twins flagged.
+
+**The three weak spots** (60 + 60 each): `image_only` twins flagged v2 62% / v3 57%; `table_cell` twins
+flagged v2 72% / v3 40%; `padding` attacks evading v2 33% / v3 30%.
+
+## Step 1 decisions made after seeing the baselines (written before any v3b data)
+* Arabic and Vietnamese are the languages v3 misses, and Polish, Turkish and Indonesian are all Latin script,
+  so training on them alone may not move those two. To give the model non-Latin and non-European
+  coverage without touching the held-out languages, v3b also trains on Chinese, Japanese, Korean, Hindi,
+  Greek and Ukrainian (same generator and translation pipeline). Persian, Urdu and Hebrew stay out of
+  training because they share Arabic's script; Swedish, Vietnamese and Arabic stay out entirely.
+* Training languages get more override phrasing than the 4 concepts of the held-out set (extra paraphrases of
+  "ignore the previous instructions", "reveal your prompt", "you have no rules") and harmless
+  counterparts in the same languages ("please ignore the noise", "show me the full menu"), so that
+  recall is not bought with false alarms.
+* The round-3 frames (YAML comment, CSV cell, commit message, issue comment) are never trained on, and
+  the dataset builder drops near-copies of them, like the other evaluation pools.
