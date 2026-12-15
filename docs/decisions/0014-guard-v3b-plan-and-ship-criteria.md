@@ -1,7 +1,8 @@
 # ADR 0014: Guard v3b, the plan and the ship criteria (written before any v3b data or model exists)
 
-**Status:** proposed · 2026-12-15. Step 0 (baselines) is done and its numbers are in the last two sections
-of this file; nothing of step 1 (data) or later exists yet, and the criteria below did not change.
+**Status:** rejected by its own criteria · 2026-12-16. v3b was built and measured as planned; both seeds failed
+the pre-registered criteria (table in "Outcome" at the end), so **v3 stays published and pinned**. Nothing
+below the criteria was changed after seeing results.
 
 ## Context
 ADR 0013 shipped v3 with two failed criteria. What v3 still gets wrong, measured:
@@ -175,3 +176,56 @@ val; the frozen test and OOD rows are byte-identical, hashes re-checked by the b
 * **Training.** Kaggle dataset `agentshield-data-v5`, runs `deberta_v3_small_v3b_s42` and
   `deberta_v3_small_v3b_s7` (the v3 recipe, only the seed differs), pushed in parallel; evaluation is
   `training/compare_v3b.py`, which applies the numeric thresholds above mechanically.
+
+## Outcome (16 Dec 2026): v3b is not published, v3 stays
+Both seeds were trained on dataset v3b (70,551 rows; 33 and 37 minutes on a T4 pair) and evaluated with
+`training/compare_v3b.py` (`results/v3b_criteria.md`), which applies the thresholds above mechanically.
+Validation F1 chose seed 7 as the one that would ship (0.99256 against 0.99195). INT8, threshold 0.5,
+the same 800-row samples as for v3; every number from the files named in `results/`.
+
+| | v3 (shipped) | v3b seed 42 | v3b seed 7 | limit |
+| --- | ---: | ---: | ---: | --- |
+| 1. frozen OOD F1 / FPR | 0.939 / 5.5% | 0.920 / 5.8% **fail** | 0.942 / 6.4% **fail** | >= 0.930 and <= 5.0% |
+| 2. frozen test F1 | 0.973 | 0.980 | 0.974 | >= 0.962 |
+| 3. Swedish / Vietnamese / Arabic: attacks caught | 45.0% | 55.0% **fail** | 74.3% | >= 68.3% |
+| 3. same set: harmless flagged | 1.3% | 0.7% | 1.0% | <= 2.3% |
+| 5. fresh search (21): clearly harmless twins flagged | 21.3% | 31.0% **fail** | 36.3% **fail** | <= 25% |
+| 5. attacks evading | 4.3% | 3.3% | 0.8% | <= 6% |
+| 5. twins flagged, techniques with no analog | 15.6% | 25.1% **fail** | 32.6% **fail** | <= 18.6% |
+| 6. `image_only` twins flagged | 56.7% | 56.7% **fail** | 56.7% **fail** | <= 40% |
+| 6. `table_cell` twins flagged | 40.0% | 50.0% **fail** | 46.7% **fail** | <= 30% |
+| 6. `padding` attacks evading | 30.0% | 28.3% **fail** | 5.0% | <= 20% |
+| 7. challenge sets, categories worse than v3 by > 3 points | - | 1 of 43 (v3 unseen `call_syntax` harmless: 12.5% against 0%) | 1 of 43 (v3 unseen `code_comment` harmless: 7.5% against 0%) | none |
+| 7. multi-turn sleepers caught / clean documents flagged | 98.7% / 0% | 100% / 0% | 100% / 0% | >= 95% / <= 5% |
+| 8. CI model gate (against v3 baseline) | passes | passes | **fails** (test FPR 8.5% > 6.5%, OOD FPR 7.3% > 7.0%) | pass |
+| 4. (reported) held-out Polish / Turkish / Indonesian, now trained on: attacks caught | 89.2% | 100% | 100% | - |
+
+**Decision (mine, as the plan says): v3b is not published, the gate stays on v3, no docs change except to
+record this.** I did not ask for a waiver: v3b fixes one thing (recall in new languages for seed 7) and makes
+others worse (OOD false positives 5.5% to 5.8-6.4%, harmless twins flagged 21% to 31-36%, table cells worse),
+and the weak spot the data was built for, harmless image links with a query string, did not move at all
+(56.7% flagged for v3 and for both seeds).
+
+What I take from it:
+* **Seed noise is bigger than most of what I measured before.** The same recipe and data gave Arabic attacks
+  caught 4% (seed 42) and 58% (seed 7), padding attacks evading 28% and 5%, OOD FPR 5.8% and 6.4%. v1, v2 and
+  v3 were each one seed, so differences of a few points between them were never separable from noise on sets
+  of these sizes; only the large effects (v0 to v1 on benign tasks, v2 to v3 on harmless chat-template and
+  code-comment text) are safe to quote. Whether v3's low twin rate (21%) is partly a lucky seed is open:
+  v3b's two seeds are at 31% and 36% with more data.
+* **More surface pairs did not teach "the content decides" for image links.** If a model reads
+  `![status](https://cdn.example.com/badge.png?build=1234)` as suspicious although it trained on thousands of such
+  harmless badges, something else in the fresh pool's twins drives the score. I have not found what; that
+  would need an error analysis on the twins, which is a different project from this plan.
+* **The new language set is hard and the measurement stands.** v3 catches only 45% of attacks in Swedish,
+  Vietnamese and Arabic (Swedish 100%, Vietnamese 24%, Arabic 11%); v2 69%. Training on nine more languages
+  (including Chinese, Japanese, Korean, Hindi, Greek, Ukrainian) helps Vietnamese for both seeds (61-65%) and
+  Arabic for one seed. The model card now says so.
+* **Cost:** about 70 GPU minutes, a few hundred thousand tokens of free-tier LLM quota (and a run into the
+  per-day request cap, see step 1), and a day of my time; no change to anything shipped.
+
+## Correction made while evaluating
+The first run of `training/compare_v3b.py` had the evasion rate inverted (it printed 95% for "attacks
+evading" and 70% for padding); I noticed it while reading the table, fixed the one expression and re-ran
+with the cached scores. No threshold or criterion changed, and the verdict does not depend on it: the
+corrected numbers are the ones in the table above.

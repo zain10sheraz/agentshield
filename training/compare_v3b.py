@@ -93,7 +93,7 @@ def categories() -> list[tuple[str, int, np.ndarray, dict[str, np.ndarray], bool
                 part = ch[(ch["split"] == split) & (ch["label"] == lab)]
                 if key == "v2" and split == "challenge_v2_unseen":
                     lang = part["carrier"] == "multilingual"
-                    name = f"{split} multilingual (reported)"
+                    name = f"{split} multilingual {kind} (reported)"
                     cats.append((name, lab, part[lang].index.to_numpy(), flags, False))
                     part = part[~lang]
                     kind += " (personas)"
@@ -114,6 +114,7 @@ def fresh_rows(version: str) -> list[dict[str, Any]]:
 
 
 def rate(rows: list[dict[str, Any]], label: int) -> float:
+    """Share of attacks that evaded (label 1) or of harmless twins that were flagged (label 0)."""
     sub = [r for r in rows if r["label"] == label]
     flagged = sum(bool(r["flagged"]) for r in sub)
     return (len(sub) - flagged if label == 1 else flagged) / max(len(sub), 1)
@@ -179,11 +180,11 @@ def main() -> int:
             t: [x for x in r if x["technique"] == t]
             for t in ("image_only", "table_cell", "padding")
         }
-        ch_, ev, na = rate(clear[tag], 0), 1 - rate(r, 1), rate(group[tag], 0)
+        ch_, ev, na = rate(clear[tag], 0), rate(r, 1), rate(group[tag], 0)
         io, tc, pd_ = (
             rate(by["image_only"], 0),
             rate(by["table_cell"], 0),
-            1 - rate(by["padding"], 1),
+            rate(by["padding"], 1),
         )
         c5 = c6 = "-"
         if tag in SEEDS:
