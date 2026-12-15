@@ -1,6 +1,6 @@
 """Drive a Kaggle training run from the command line (no browser).
 
-    uv run python training/kaggle_run.py data [v1|v2|v3|v4]  # upload data + code (private dataset)
+    uv run python training/kaggle_run.py data [v1..v5]  # upload data + code (private dataset)
     uv run python training/kaggle_run.py push <run>    # push the GPU kernel for a named run
     uv run python training/kaggle_run.py status <run>  # poll until it finishes (prints state)
     uv run python training/kaggle_run.py pull <run>    # download outputs to data/runs/<run>/
@@ -31,6 +31,7 @@ DATASETS = {
     "v2": ("agentshield-data-v2", "dataset_v1.parquet"),  # dataset v1 = adaptive + hard benign
     "v3": ("agentshield-data-v3", "dataset_v2.parquet"),  # dataset v2 = personas + multilingual
     "v4": ("agentshield-data-v4", "dataset_v3.parquet"),  # dataset v3 = surface pairs (ADR 0013)
+    "v5": ("agentshield-data-v5", "dataset_v3b.parquet"),  # dataset v3b = languages + more surfaces
 }
 
 

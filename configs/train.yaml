@@ -31,6 +31,14 @@ runs:
     model: microsoft/deberta-v3-small
     dataset: v4               # Kaggle dataset agentshield-data-v4 = dataset_v3.parquet
     hyperparameters: {learning_rate: 5.0e-5}
+  deberta_v3_small_v3b_s42:   # Day 17: v3b, seed 42 (ADR 0014: two seeds, both must pass the criteria)
+    model: microsoft/deberta-v3-small
+    dataset: v5               # Kaggle dataset agentshield-data-v5 = dataset_v3b.parquet
+    hyperparameters: {learning_rate: 5.0e-5, seed: 42}
+  deberta_v3_small_v3b_s7:    # Day 17: v3b, seed 7
+    model: microsoft/deberta-v3-small
+    dataset: v5
+    hyperparameters: {learning_rate: 5.0e-5, seed: 7}
   distilbert_multi_v2:        # Day 16: latency candidate, 6 layers of plain attention (no relative-position ops)
     model: distilbert/distilbert-base-multilingual-cased
     dataset: v3
