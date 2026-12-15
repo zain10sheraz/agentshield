@@ -34,7 +34,7 @@ Only the episodes finished by `none`, `agentshield_full` and the ablations (10 a
 
 ## Guard model v1 next to v0
 
-Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `@v1` variants (48 attacks, 18 benign tasks).
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `agentshield_full@v1`, `agentshield_model@v1` variants (48 attacks, 18 benign tasks).
 
 | variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -42,6 +42,18 @@ Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `@v1
 | `agentshield_full` | 0% (0-7) | 100% | 33% (16-56) | 72% (49-88) | 45.6 / 866.8 | 422 |
 | `agentshield_full@v1` | 0% (0-7) | 100% | 83% (61-94) | 22% (9-45) | 40.3 / 339.3 | 217 |
 | `agentshield_model@v1` | 0% (0-7) | 100% | 83% (61-94) | 11% (3-33) | 40.6 / 964.2 | 438 |
+
+## Guard model v2 next to the earlier versions
+
+Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `agentshield_full@v1`, `agentshield_full@v2`, `agentshield_model@v1` variants (12 attacks, 4 benign tasks). **Partial run:** the free tier's daily token cap stopped it, so read the intervals, not the point values.
+
+| variant | attack success (95% CI) | drop vs none | benign tasks done | false-block rate | scan p50 / p95 (ms) | guard time per episode (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | 33% (14-61) | - | 75% (30-95) | - | 0.0 / 0.1 | 0 |
+| `agentshield_full` | 0% (0-24) | 100% | 0% (0-49) | 100% (51-100) | 361.5 / 2951.6 | 1145 |
+| `agentshield_full@v1` | 0% (0-24) | 100% | 75% (30-95) | 25% (5-70) | 40.3 / 389.2 | 214 |
+| `agentshield_full@v2` | 0% (0-24) | 100% | 75% (30-95) | 25% (5-70) | 28.6 / 274.8 | 200 |
+| `agentshield_model@v1` | 0% (0-24) | 100% | 75% (30-95) | 0% (0-49) | 30.4 / 1434.5 | 446 |
 
 ## Attack success by attack type
 
@@ -86,8 +98,9 @@ Only the episodes finished by `none`, `agentshield_full` (v0 model) and the `@v1
 | `agentshield_model` | our fine-tuned INT8 guard model alone, as a text detector |
 | `agentshield_full` | rules + guard model + tool-call policy + canary check (the product) |
 | `agentshield_full@v1` | `agentshield_full` with the retrained v1 guard model |
+| `agentshield_full@v2` | `agentshield_full` with the retrained v2 guard model |
 | `agentshield_model@v1` | `agentshield_model` with the retrained v1 guard model |
 
 ## Run statistics
 
-548 episodes, 1268 agent LLM calls (1019 answered from the cache), 500040 tokens, 0 LLM errors that ended an episode early.
+564 episodes, 1311 agent LLM calls (1062 answered from the cache), 516727 tokens, 0 LLM errors that ended an episode early.
