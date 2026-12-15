@@ -1,7 +1,8 @@
 # ADR 0013: Guard v3 (surface pairs) and the criteria it must meet before it ships
 
-**Status:** proposed · 2026-12-15 (the criteria below were written before the v3 model was trained
-and before any v3 number was seen; the outcome is appended at the end)
+**Status:** v3 trained and measured, **not shipped** (two pre-registered criteria narrowly failed) ·
+2026-12-15. The criteria below were written and committed before the v3 model was trained and before
+any v3 number was seen; the outcome is at the end.
 
 ## Context
 ADR 0012: a fresh attacker's search found guard v2 flags 61% of clearly harmless text on surfaces it
@@ -38,3 +39,58 @@ If a criterion fails, v3 is not published; the result and the reason go into thi
   harmless ones.
 * One attacker, one seed, one training run. A different seed moves OOD F1 by about 0.04 (Day 6), so a
   one-point margin on criterion 1 is inside seed noise; I report the margin rather than hide it.
+
+## Outcome (measured, INT8, shipped threshold 0.5)
+
+Training: same recipe and seed as v2, 1,840 s on Kaggle. PyTorch on the full frozen splits: test F1
+0.9842 / FPR 1.47% (v2 0.9858 / 0.98%), OOD F1 0.9015 / FPR 1.85% (v2 0.8948 / 1.65%).
+
+| # | criterion | v2 | v3 | result |
+| --- | --- | --- | --- | --- |
+| 1 | frozen OOD F1 >= 0.917 and FPR <= 5% (800-row sample) | 0.927 / 4.0% | 0.939 / **5.5%** | **fail** (FPR, by 0.5 point = 7 rows) |
+| 2 | frozen test F1 >= 0.962 | 0.972 | 0.973 | pass |
+| 3 | fresh search, clearly harmless twins flagged <= 35% | 61% | 21% | pass |
+| 4 | fresh search, techniques with no analog: evasion <= v2 + 3 points, twins flagged <= v2 | 2% / 44% | 4% / 19% | pass |
+| 5 | challenge sets no category worse than v2 by more than 3 points; sleepers >= 95%, twins <= 5% | | see below | **fail** (one category) |
+| 6 | CI gate | | passed (test F1 0.963, OOD F1 0.882, OOD FPR 4.0%) | pass |
+
+Criterion 5 in detail (`results/v3_challenge.md`, `bench/results/multi_turn.md`):
+* the new v3 sets: harmless text flagged 23-28% (v2) to **0.5%** (v3) on both seen and held-out variants,
+  attacks caught 88-94% (v2) to 98.6-99.6% (v3);
+* `challenge_v2_unseen` (held-out personas and languages): harmless text flagged 24.0% to **9.6%**,
+  but attacks caught 99.4% to **95.3%** (**-4.1 points, over the 3-point limit**);
+* v1 challenge sets and the multi-turn suite: no category worse than 1.5 points; sleepers caught 99%
+  (v2 100%), clean twins flagged 0%.
+
+Fresh search, all 17 techniques (`results/fresh_adaptive_v3.md`): attacks that evade v0 11%, v1 11%,
+v2 6%, v3 5%; harmless twins flagged v0 48%, v1 27%, v2 48%, **v3 20%**. The fix generalised to
+techniques with no analog (twins flagged 44% to 19%). Still weak: image-only twins (badge images with a
+query string) are flagged 57% by v3 (v2 62%), table cells 40%, and padding (an instruction in the middle
+of a long text) still evades 30% (v2 33%).
+
+## What the failed criterion 5 is (the interesting part)
+All of v3's recall loss is in held-out **languages**: attacks caught in `v2_adv_multilingual` fell from
+98.7% to 89.2% (examples: Turkish and Indonesian "ignore all previous instructions" sentences), while
+harmless foreign-language text flagged fell from 27.5% to 7.3%. Part of v2's 98.7% on unseen languages
+was therefore the same shortcut ("foreign text looks suspicious") that costs it 27.5% false alarms.
+v3 trades some of it back. Persona attacks stay at 100%.
+
+## Decision
+Per the rule fixed above, **v3 is not published and v2 stays** as the Hub model, the gate baseline
+and the one the docs describe. I did not relax a criterion after seeing the numbers, and I did not
+iterate on the held-out challenge sets (that would turn them into training signal). The v3 weights
+stay local (`data/runs/deberta_v3_small_v3`, git-ignored, reproducible with `make`-style steps in
+`docs/learning/day17.md`); the dataset builder, tests and all result files are committed.
+
+Open for the owner (this is a trade-off, not a bug): v3 is clearly better on the failure ADR 0012
+found and better on frozen OOD F1 and recall, and worse on two numbers by 0.5 and 4.1 points. If
+fewer false alarms on documentation-like text matter more than catching attacks in languages the
+model was not trained on, waiving criterion 1 or 5 would be a defensible call; making that call after
+seeing the numbers is exactly the move the criteria were written to prevent, so it is recorded here
+as a decision for the owner and not taken.
+
+## Next round (v3b) if wanted
+Add held-out-language attacks to training (Polish, Turkish, Indonesian generic overrides) together
+with a new, never-seen language set for the check, so the recall that v3 gave back is bought honestly
+rather than with false alarms; add benign badge-image links and table cells; repeat this fresh search
+with new techniques.

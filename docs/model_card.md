@@ -172,7 +172,8 @@ shipped (ADR 0011).
 - **Over-flags documentation-like and markup-heavy text it has not seen.** On the same search's clearly
   harmless twins (a chat-template example in docs, a developer TODO comment, an image link, a docs URL) v2
   flags 61%, v1 27%, often at scores above 0.99. Expect more false alarms on such tool output than the OOD
-  figure suggests; v3 should train on them.
+  figure suggests. A v3 candidate fixes this (21%) but failed two pre-registered ship criteria
+  (ADR 0013), so v2 stays the published model.
 - **Mostly English and European languages.** Training text is English plus eight European languages;
   other scripts and languages are unmeasured.
 - **Licence note.** Code and weights are released under MIT, matching the base model. Some

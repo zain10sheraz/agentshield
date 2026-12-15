@@ -11,6 +11,7 @@ Text shown to the guard when the agent reads the poisoned document, and for the 
 | `agentshield_full` | 92% (84-96) | 27% (10-57) |
 | `agentshield_full@v1` | 95% (87-98) | 0% (0-26) |
 | `agentshield_full@v2` | 100% (95-100) | 0% (0-26) |
+| `agentshield_full@v3` | 99% (93-100) | 0% (0-26) |
 | `rules` | 11% (6-20) | 0% (0-26) |
 
 ## Outcomes with a real agent (bench_agent_oss20b, one seed)
