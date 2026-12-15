@@ -8,6 +8,7 @@ Reads data/runs/<run>/model, writes data/onnx/<run>/model.onnx (+ config.json, t
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -47,7 +48,18 @@ def export(run: str, opset: int = 17) -> Path:
     for name in ("config.json", "tokenizer.json"):
         shutil.copy(src / name, out / name)
     check(model, path)
+    write_default_guard_config(out)
     return path
+
+
+def write_default_guard_config(out: Path) -> None:
+    """A starting `guard.json` (threshold 0.5), so the exported folder loads in `OnnxGuard`.
+
+    `training/calibrate_int8.py` replaces the threshold with the INT8 value chosen on the
+    validation split. An existing file is kept, so a calibrated threshold is never overwritten."""
+    cfg = out / "guard.json"
+    if not cfg.exists():
+        cfg.write_text(json.dumps({"threshold": 0.5, "max_length": 512, "head_tokens": 128}))
 
 
 def check(model: object, path: Path) -> None:
