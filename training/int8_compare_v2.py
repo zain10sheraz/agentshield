@@ -31,6 +31,13 @@ def threshold(tag: str) -> float:
     return float(json.loads(path.read_text())["threshold"])
 
 
+def calibrated_threshold(tag: str) -> float | None:
+    """The threshold the calibration script chose on validation, when the shipped one differs."""
+    path = ROOT / "data" / "onnx" / INT8_NAME[tag] / "guard.json"
+    value = json.loads(path.read_text()).get("calibrated_threshold")
+    return None if value is None else float(value)
+
+
 def int8_scores(tag: str, split: str, n: int) -> pd.DataFrame:
     run = INT8_NAME[tag]
     d = RUNS / f"{run}_int8"
@@ -58,7 +65,9 @@ def main(n: int) -> None:
         f"# v2 vs v1 vs v0, INT8, on the same {n}-row seeded samples of the frozen splits",
         "",
         "Same rows in every row of a split (joined on the text hash). `own` = each model's "
-        f"calibrated threshold (v0 {thr['v0']:.3f}, v1 {thr['v1']:.3f}, v2 {thr['v2']:.3f}); "
+        f"shipped threshold (v0 {thr['v0']:.3f}, v1 {thr['v1']:.3f}, v2 {thr['v2']:.3f}); "
+        f"`calibrated` = the v2 threshold the calibration rule gave "
+        f"({calibrated_threshold('v2') or thr['v2']:.3f}, smallest with validation FPR <= 3%); "
         "`0.5` = a fixed threshold. Samples are small: differences under about a point of F1 or "
         "two points of FPR are noise.",
         "",
@@ -73,17 +82,20 @@ def main(n: int) -> None:
             d = d.merge(int8_scores(tag, split, n), on="h")
         for tag in ("v1", "v2"):
             d = d.merge(pytorch_scores(tag, split), on="h")
-        for name, col, t in (
+        rows = [
             ("v0 INT8", "v0_int8", thr["v0"]),
             ("v1 INT8", "v1_int8", thr["v1"]),
             ("v2 INT8", "v2_int8", thr["v2"]),
             ("v1 INT8", "v1_int8", 0.5),
-            ("v2 INT8", "v2_int8", 0.5),
             ("v1 PyTorch", "v1_pt", 0.5),
             ("v2 PyTorch", "v2_pt", 0.5),
-        ):
+        ]
+        cal = calibrated_threshold("v2")
+        if cal is not None:
+            rows.insert(3, ("v2 INT8", "v2_int8", cal))
+        for name, col, t in rows:
             m = metrics(d, col, t)
-            label = "own" if t != 0.5 else "0.5"
+            label = "0.5" if t == 0.5 else ("calibrated" if t == cal else "own")
             lines.append(
                 f"| {split} (n={len(d)}) | {name} | {label} ({t:.3f}) "
                 f"| {m['f1']:.3f} | {m['fpr']:.1%} | {m['recall']:.1%} |"
