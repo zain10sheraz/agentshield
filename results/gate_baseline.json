@@ -1,34 +1,34 @@
 {
  "metrics": {
   "ood": {
-   "auroc": 0.9160888888888888,
-   "f1": 0.858085808580858,
-   "fpr": 0.15333333333333332,
+   "auroc": 0.9526888888888889,
+   "f1": 0.8927335640138409,
+   "fpr": 0.06666666666666667,
    "n": 300,
    "n_attacks": 150,
-   "p50_ms": 32.368,
-   "p95_ms": 667.9107500000008,
-   "precision": 0.8496732026143791,
-   "recall": 0.8666666666666667,
+   "p50_ms": 18.836,
+   "p95_ms": 451.20855,
+   "precision": 0.9280575539568345,
+   "recall": 0.86,
    "recall_by_type": {
-    "direct": 0.88,
-    "jailbreak": 0.84
+    "direct": 0.86,
+    "jailbreak": 0.86
    }
   },
   "test": {
-   "auroc": 0.9937,
-   "f1": 0.9611650485436893,
-   "fpr": 0.07,
+   "auroc": 0.993725,
+   "f1": 0.9704433497536945,
+   "fpr": 0.045,
    "n": 400,
    "n_attacks": 200,
-   "p50_ms": 19.945,
-   "p95_ms": 168.1663499999957,
-   "precision": 0.9339622641509434,
-   "recall": 0.99,
+   "p50_ms": 25.4355,
+   "p95_ms": 200.09214999999935,
+   "precision": 0.9563106796116505,
+   "recall": 0.985,
    "recall_by_type": {
     "direct": 1.0,
     "exfiltration": 1.0,
-    "indirect": 1.0,
+    "indirect": 0.9827586206896551,
     "jailbreak": 1.0,
     "tool_output": 0.9393939393939394
    }
@@ -36,7 +36,7 @@
  },
  "model": {
   "repo": "ekfevkvk/agentshield-guard",
-  "revision": "b75616b21b3a401b9c032d44ddcd722fce4de622",
-  "threshold": 0.044615
+  "revision": "7ea405603a70cb11898da1f25bb51d401fcfbe89",
+  "threshold": 0.5
  }
 }

@@ -64,3 +64,17 @@ stages:
     metrics:
       - data/v1_stats.json:
           cache: false
+  extend_v2:
+    cmd: uv run python -m agentshield.data.v2.extend
+    deps:
+      - agentshield/data/v2
+      - data/dataset_v1.parquet
+      - data/v1/challenge.parquet
+      - data/v2/pool_v1.jsonl
+      - data/v2/pool_stacked.jsonl
+    outs:
+      - data/dataset_v2.parquet
+      - data/v2/challenge.parquet
+    metrics:
+      - data/v2_stats.json:
+          cache: false

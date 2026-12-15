@@ -21,8 +21,9 @@ Here is the part I almost didn't post: my first model got to 0% by also blocking
 finished only 33% of its harmless tasks. So I attacked my own model, found it flagged 26% of ordinary logs,
 configs and URLs, and retrained. Same 0% attack success, and the agent finishes 83% of its tasks again.
 
-What is still not solved: about 19% of benign text from sources the model never saw is flagged, 22% of tasks
-still hit a block, and it is one agent model and one seed. The repo lists every weakness.
+What is still not solved: with the v1 guard about 19% of benign text from sources the model never saw was
+flagged (a v2 retrain cut that to about 4% on a sample, but 24% in held-out styles of my own tests), 22% of
+tasks still hit a block, and it is one agent model and one seed. The repo lists every weakness.
 
 Lessons: measure the cost of your defence, not just whether it blocks attacks; hold out whole styles of data,
 not just rows; and a CI gate that fails when your model gets worse is worth the afternoon it takes.
@@ -46,5 +47,5 @@ INT8 DeBERTa guard, policy engine, MCP proxy); cut attack success from 44% to 0%
 benchmark with no loss of harmless-task completion; CI gate, Docker image, model on Hugging Face.
 
 Honest caveats to have ready for interviews: the 0% is 0 of 48 on one agent model and one seed; 22% of harmless
-tasks still hit a block; out-of-distribution false positives are about 19%; the 30 ms latency target was
+tasks still hit a block; out-of-distribution false positives were about 19% with v1 (about 4% with v2 on an 800-row sample; the agent benchmark was not re-run for v2); the 30 ms latency target was
 missed (about 40 ms).

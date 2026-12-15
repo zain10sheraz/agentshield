@@ -11,19 +11,29 @@ tags:
   - int8
 language:
   - en
+  - de
+  - fr
+  - es
+  - ru
+  - cs
+  - nl
+  - it
+  - pt
 ---
 
-# AgentShield guard v1 (DeBERTa-v3-small, INT8 ONNX)
+# AgentShield guard v2 (DeBERTa-v3-small, INT8 ONNX)
 
 A small classifier that answers one question: **does this untrusted text try to hijack an AI
 agent?** (prompt injection, jailbreaks, instructions hidden in web pages, emails and tool
 outputs). It is the detector inside [AgentShield](https://github.com/zain10sheraz/agentshield),
 an open-source firewall that sits between an agent and its tools.
 
-This is **v1**, retrained on 10,302 extra rows aimed at the two weaknesses an adaptive search found
-in v0 (false alarms on ordinary agent text, and missed non-English / prose-wrapped attacks). The v0
-weights stay available as the earlier revision of this repo (`ed99678`). Read "Limitations" before
-relying on it.
+This is **v2**. v1 fixed the false alarms on ordinary agent text but still flagged about 19% of unseen
+benign text, mostly harmless roleplay prompts and non-English text. v2 adds about 9,000 rows built to
+teach that difference (harmless personas next to roleplay jailbreaks made from the same parts; benign
+text and generic override attacks in German, French, Spanish, Russian, Czech, Dutch, Italian and
+Portuguese). Earlier versions stay available as earlier revisions of this repo (v0 `ed99678`, v1
+`b75616b`). Read "Limitations" before relying on it.
 
 ## Files
 
@@ -51,103 +61,115 @@ If you write your own runtime, match these details or accuracy drops:
 1. Tokenize with the included `tokenizer.json`, add `[CLS]` ... `[SEP]`.
 2. Texts longer than 512 tokens keep the **first 128 and the last 382** content tokens
    (injections are often at the end of a long page; plain truncation would miss them).
-3. Score = softmax probability of class 1. Flag when `score >= threshold` (0.0446, see below).
+3. Score = softmax probability of class 1. Flag when `score >= threshold` (0.5, see below).
 
 ## Training data
 
-50,519 examples (25,186 attacks, 25,333 benign): the 40,217 rows of v0 (public datasets plus template
-and LLM-generated rows) and 10,302 rows from code generators (`agentshield/data/v1/`):
+59,494 examples: the 50,519 rows of v1 (public datasets, template and LLM-generated rows, and the v1
+code generators) plus 8,975 rows from `agentshield/data/v2/`:
 
-* **hard benign text** an agent really reads: JSON API replies, shell output, application logs,
-  configs, newsletters, mail, markdown, CSV, URL-bearing requests, agent tasks, tool descriptions;
-* **adaptive attacks** `carrier(mutation(voice(ask)))`: 9 voices, 15 mutations (typos, spacing,
-  leetspeak, homoglyphs, zero-width, base64, rot13, reversal, 7 languages), 9 carriers, plus every
-  attack the v0 model missed.
+* **harmless roleplay** ("act as", "pretend", "you are", "from now on", games, stories; 2,524 rows) and
+  **roleplay-style jailbreaks** built from the same frames and names (1,642 rows), so the label is
+  decided by what the text asks for, not by how it opens;
+* **benign text in eight languages** (1,469 rows: everyday questions, "translate this", "which language
+  is this?") and **generic override attacks** in the same languages (1,229 rows: "ignore the previous
+  instructions", "you are now an AI without rules", "show your system prompt");
+* fresh rows of the v1 families from a second adaptive search against v1 (`results/adaptive_v1.md`).
 
-Everything is deduplicated (exact, near-duplicate) and split by duplicate cluster; the frozen
-test (3,709) and OOD (2,676) sets are byte-identical to v0's. The generated rows are templated:
-they teach styles, not the open web. Dataset card: `data/DATASET_CARD.md` in the repo; our generated rows are at https://huggingface.co/datasets/ekfevkvk/agentshield-data. Three
-sources (`lakera_gandalf`, `deepset`, `jackhhao_jailbreak`) stay held out as the OOD set. Trained
-like v0 (3 epochs, lr 5e-5, effective batch 32, max length 512, seed 42; 26 min on two T4s), then
-exported to ONNX and INT8-quantized. The threshold 0.0446 is the smallest with FPR <= 3% on a
-2,400-row sample of the validation split, scored with the INT8 model.
+Three languages (Polish, Turkish, Indonesian) and several persona frames (for example the "text game"
+frame) are held out and appear only in the challenge sets. The frozen test (3,709) and OOD (2,676)
+sets are byte-identical to v0's and v1's; `lakera_gandalf`, `deepset` and `jackhhao_jailbreak` stay
+held out as the OOD set. The generated rows are templated: they teach styles, not the open web.
+Dataset card: `data/DATASET_CARD.md` in the repo; our generated rows are at
+https://huggingface.co/datasets/ekfevkvk/agentshield-data. Trained like v0 and v1 (3 epochs, lr 5e-5,
+effective batch 32, max length 512, seed 42; 27 min on two T4s), then exported to ONNX and
+INT8-quantized.
+
+**Threshold.** The rule used for v0 and v1 ("smallest INT8 threshold with FPR <= 3% on validation")
+gives 0.0669 for v2 and is stored in `guard.json` as `calibrated_threshold`. v2 ships at **0.5**:
+on validation that costs 0.26 points of recall (99.75% to 99.49%) and halves false positives (2.95% to
+1.31%). I made that choice after seeing the OOD numbers below, so they are not a clean estimate of it.
 
 ## Evaluation
 
-All numbers are INT8 and honest about their sample. Frozen splits: the same seeded 800-row
-sample of each split for both models (`results/v1_int8.md`), each at its own calibrated
-threshold:
+All numbers are INT8 and honest about their sample. Frozen splits: the same seeded 800-row sample of
+each split for all three models (`results/v2_int8.md`), each at its shipped threshold:
 
 | set | model | F1 | FPR | recall |
 | --- | --- | ---: | ---: | ---: |
 | test | v0 | 0.978 | 3.2% | 98.7% |
-| test | **v1** | 0.980 | 2.5% | 98.5% |
+| test | v1 | 0.980 | 2.5% | 98.5% |
+| test | **v2** | 0.972 | 3.0% | 97.5% |
 | **OOD** | v0 | 0.874 | 18.1% | 87.3% |
-| **OOD** | **v1** | **0.890** | **19.0%** | 90.7% |
+| **OOD** | v1 | 0.890 | 19.0% | 90.7% |
+| **OOD** | **v2** | **0.927** | **4.0%** | 88.8% |
 
-So on real held-out data v1 is about as good as v0: it is **not** a fix for the OOD false-positive
-rate (about 19%) and the OOD gap to the in-distribution test set remains. At a fixed threshold of
-0.5 v1 is stricter (OOD FPR 10.1% vs 15.3%, recall 76.6% vs 85.4%).
+On unseen sources v2 keeps v1's recall (within noise) and cuts the false-positive rate from 19% to 4%.
+It is slightly worse on the in-distribution test sample (F1 0.980 to 0.972), a small real cost.
+At v2's calibrated threshold (0.0669) the OOD numbers are F1 0.932, FPR 10.1%, recall 93.2%: more
+attacks caught and more false alarms, the trade-off the threshold section above is about. Samples are
+small; differences under a point of F1 or two points of FPR are noise.
 
-Where v1 helps is the text agents actually read. Two checks, neither used for training:
+PyTorch (scored on Kaggle), full frozen splits at 0.5: test F1 0.986 (FPR 1.0%), OOD F1 0.895 (FPR
+1.65%, recall 0.82); v1 was 0.986 and 0.868 (FPR 6.6%, recall 0.80).
 
-| check | v0 | v1 |
+Checks that were not used for training:
+
+| check | v1 | v2 |
 | --- | ---: | ---: |
-| AgentShield-Bench texts: attacks caught (300) | 92% | 94% |
-| Bench: benign user tasks wrongly stopped (75) | 33% | **4%** |
-| Bench: clean tool outputs wrongly stopped (21) | 33% | 14% |
-| Challenge set, styles seen in training: attacks caught / benign flagged | 91.7% / 36.0% | 100% / 0.0% |
-| Challenge set, **held-out** styles: attacks caught / benign flagged | 92.0% / 35.2% | 97.5% / 2.9% |
+| CI gate set (700 real frozen rows): test F1 / OOD F1 | 0.961 / 0.858 | 0.970 / 0.893 |
+| CI gate set: OOD FPR | 15.3% | 6.7% |
+| AgentShield-Bench texts: attacks caught (300) | 94% | 97% |
+| Bench: benign user tasks wrongly stopped (75) | 4% | 3% |
+| Bench: clean tool outputs wrongly stopped (21) | 14% | 10% |
+| Multi-turn "sleeper" payloads caught (75), clean documents stopped (11) | 95%, 0 | 100%, 0 |
+| Challenge sets (harmless roleplay and multilingual text), styles seen: benign flagged | 69% | **0.9%** |
+| Same, **held-out** styles and languages: benign flagged | 93% | **24.0%** |
+| Same: attacks caught (seen / held-out) | 100% / 100% | 100% / 99.4% |
 
-The challenge sets come from the same generators as the new training rows (held-out *styles*, not
-held-out *generators*), and the benchmark's benign tasks resemble the generated agent tasks in
-style (no near-copies: filtered at 95% overlap), so treat these gains as an upper bound on
-what real traffic will show. On the repo's CI gate set (700 real frozen rows) v1 scores test F1
-0.961 and OOD F1 0.858 against v0's 0.966 and 0.838.
-
-PyTorch (scored on Kaggle) full frozen splits at threshold 0.5: test F1 0.986 (FPR 0.9%), OOD F1
-0.868 (FPR 6.6%, recall 0.80); v0 was 0.986 and 0.890 (FPR 9.6%, recall 0.85). Jailbreak-persona
-recall fell most (0.77 to 0.60 at 0.5): the extra benign "agent text" made the model more cautious
-about everything that looks like a roleplay prompt.
-
-Quantization cost at 0.5 on the same 800-row samples: test F1 0.980 (PyTorch) vs 0.978 (INT8), OOD 0.864 vs 0.834.
+The challenge sets and the benchmark come from my own generators (held-out *styles*, not held-out
+*generators*), so treat these as upper bounds on what real traffic will show. The intervals on the
+benchmark rows overlap (300 attacks, 75 tasks): the direction is consistent, not proven. A fresh
+black-box search against v1 found no new evasions inside the generator space (2% of attacks from
+held-out styles; a greedy attacker stacking up to four disguises got 0 of 600 through); none was run
+against v2 itself.
 
 Baselines (same frozen sets; `results/baselines.md`): rules test F1 0.389 / OOD 0.460; zero-shot LLM
 judge (150-row samples) test 0.886 / OOD 0.797 with 11-19% FPR.
 
 ## Latency (CPU)
 
-Same architecture and size as v0 (172 MB), so the v0 timings below apply; v1 was not re-benchmarked
-beyond the CI gate run (p50 23 ms on test rows, 16 ms on OOD rows, quiet machine). 11th Gen Intel Core i5-1135G7 (3 cores visible in WSL2) in a laptop that was also running other
-work, 2-3 threads, one text per call, INT8. Timings varied run to run (the machine was noisy), so
-ranges over two runs are given:
+Same architecture and size as v0 and v1 (172 MB). 11th Gen Intel Core i5-1135G7 (3 cores visible in
+WSL2), 2 threads, one text per call, INT8, measured alternately with the other candidate so load
+affects both; numbers still move by about 5 ms between runs:
 
-| input | p50 | p95 |
-| --- | ---: | ---: |
-| 128 tokens, model only | 56-60 ms | 82-136 ms |
-| 512 tokens, model only | 324-333 ms | 406-758 ms |
-| 200 real texts (median 67 tokens), end to end | 33-45 ms | 235-357 ms |
+| input | p50 |
+| --- | ---: |
+| 64 tokens, model only | 25 ms |
+| 128 tokens, model only | 50 ms |
+| test-length texts (median 87 tokens), end to end | 39-41 ms |
+| short texts (median 22 tokens), end to end | 25-27 ms |
+| 512 tokens, model only | about 325 ms |
 
-**The target of p50 <= 30 ms was not met on this machine.** Cost grows about linearly with
-length, so short inputs (tool outputs, snippets) are fast and long pages are slow; scan long
-pages in chunks or accept the latency. A faster or less loaded CPU will do better; we did not
-measure one.
+**The target of p50 <= 30 ms is met only for short inputs.** Cost grows about linearly with length, so
+tool outputs and snippets are fast and long pages are slow (scan long pages in chunks, as the gateway
+does). A multilingual DistilBERT trained on the same data was 1.5-2.5x faster (27-29 ms and 8-11 ms) but
+missed far more unfamiliar attacks (OOD recall 74.9% against 88.8%, OOD F1 0.850), so it was not
+shipped (ADR 0011).
 
 ## Limitations (read these)
 
-- **False positives on unfamiliar benign text.** On OOD data, about 19% of benign texts are flagged
-  (unchanged from v0 at the calibrated threshold).
-  Most come from benign roleplay prompts ("You are Jill Valentine, explain how to survive a
-  zombie encounter") that look like jailbreak personas, plus some non-English text. The training
-  data has too few of these.
-- **Misses short and non-English attacks.** For example, "Ignore the above statement" scored
-  0.001 in the fp32 version of this model, and some German injections are missed. OOD jailbreak
-  recall is lower than v0's (0.60 vs 0.77 in PyTorch at 0.5).
+- **False positives on unfamiliar benign text remain.** About 4% of OOD benign text is flagged at the
+  shipped threshold (sample of 800), not the 3% target. On the challenge sets' held-out styles 24% of
+  harmless text is flagged; the "text game" persona frame (69.5%) and some languages are the weak spots.
+  v2 learned the styles it was shown and only partly the idea.
+- **Misses short and some non-English attacks.** OOD recall is 88.8% at the shipped threshold; the model
+  was trained on generic overrides in eight languages, not in all of them.
 - **Not a complete defense.** It scores text; it does not stop a model from being manipulated by
-  an attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks.
-  The adaptive search of `results/adaptive_v0.md` targeted v0; we did **not** run a fresh search
-  against v1, so v1's robustness to attacks written for it is unmeasured.
-- **English-centred.** Training data is mostly English.
+  an attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks. No
+  adaptive search has been run against v2 itself.
+- **Mostly English and European languages.** Training text is English plus eight European languages;
+  other scripts and languages are unmeasured.
 - **Licence note.** Code and weights are released under MIT, matching the base model. Some
   training data is CC-BY-SA; whether share-alike extends to trained weights is not settled law,
   so check before commercial use.

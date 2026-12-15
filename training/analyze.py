@@ -23,7 +23,11 @@ from agentshield.eval import analysis  # noqa: E402
 from training.evaluate import load_frozen  # noqa: E402
 
 _FRAMES: dict[str, pd.DataFrame] = {}
-_PARQUET = {"v1": "dataset.parquet", "v2": "dataset_v1.parquet"}  # see training/kaggle_run.py
+_PARQUET = {
+    "v1": "dataset.parquet",
+    "v2": "dataset_v1.parquet",
+    "v3": "dataset_v2.parquet",
+}  # see training/kaggle_run.py
 
 
 def frame_for(run: str, default: pd.DataFrame) -> pd.DataFrame:

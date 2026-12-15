@@ -22,7 +22,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
-OWN_PREFIXES = ("llm_", "v1_")
+OWN_PREFIXES = ("llm_", "v1_", "v2_")
 
 HEADER = """---
 license: mit
@@ -41,11 +41,12 @@ size_categories:
 ---
 
 > **This repository holds only the rows that contain no third-party text** (LLM-generated rows,
-> the code-generated adaptive and hard-benign rows, and the challenge sets), all MIT. Public-dataset
+> the code-generated adaptive, hard-benign, persona and multilingual rows, and the challenge sets),
+> all MIT. Public-dataset
 > rows are not redistributed here, and neither are the template rows (their carriers are CC-BY-SA
 > text). Both are rebuilt from the original sources by the pipeline in
 > https://github.com/zain10sheraz/agentshield (`data/SOURCES.md`). Figures below describe the *full*
-> v1 dataset used to train the model; this subset has fewer rows (see "Files").
+> v2 dataset used to train the current model; this subset has fewer rows (see "Files").
 
 """
 
@@ -55,9 +56,15 @@ def own_rows(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def stage(dest: Path) -> dict[str, int]:
-    full = pd.read_parquet(ROOT / "data" / "dataset_v1.parquet")
+    full = pd.read_parquet(ROOT / "data" / "dataset_v2.parquet")
     own = own_rows(full)
-    challenge = pd.read_parquet(ROOT / "data" / "v1" / "challenge.parquet")
+    challenge = pd.concat(  # v1 sets (never trained on by any model) and the v2 sets
+        [
+            pd.read_parquet(ROOT / "data" / "v1" / "challenge.parquet"),
+            pd.read_parquet(ROOT / "data" / "v2" / "challenge.parquet"),
+        ],
+        ignore_index=True,
+    )
     own.to_parquet(dest / "generated_rows.parquet", index=False)
     challenge.to_parquet(dest / "challenge_sets.parquet", index=False)
     attacks = int(own["label"].sum())

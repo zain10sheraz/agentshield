@@ -1,0 +1,48 @@
+{
+  "v1_rows": 50519,
+  "pool_rows": 3260,
+  "stacked_rows": 600,
+  "stacked_evaders": 0,
+  "generated": {
+    "train": 11180,
+    "challenge_v2_seen": 880,
+    "challenge_v2_unseen": 1280
+  },
+  "after_exact_dedup": {
+    "train": 8977,
+    "challenge_v2_seen": 593,
+    "challenge_v2_unseen": 1007
+  },
+  "dropped_bench_overlap": {
+    "v1_ben_shell_core": 2
+  },
+  "train_near_frozen": 0,
+  "challenge_near_training": {
+    "challenge_v2_seen": 77,
+    "challenge_v2_unseen": 0
+  },
+  "frozen_unchanged": true,
+  "v2_rows": 59494,
+  "added": {
+    "train": {
+      "attacks": 3653,
+      "benign": 4363
+    },
+    "val": {
+      "attacks": 407,
+      "benign": 552
+    }
+  },
+  "by_tag": [
+    {
+      "tag": "fresh",
+      "label": 0,
+      "n": 4915
+    },
+    {
+      "tag": "fresh",
+      "label": 1,
+      "n": 4060
+    }
+  ]
+}

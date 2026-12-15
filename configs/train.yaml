@@ -23,6 +23,14 @@ runs:
     model: microsoft/deberta-v3-small
     dataset: v2               # Kaggle dataset agentshield-data-v2 = dataset_v1.parquet
     hyperparameters: {learning_rate: 5.0e-5}
+  deberta_v3_small_v2:        # Day 16: same recipe and seed, trained on dataset v2 (data/v2_report.md)
+    model: microsoft/deberta-v3-small
+    dataset: v3               # Kaggle dataset agentshield-data-v3 = dataset_v2.parquet
+    hyperparameters: {learning_rate: 5.0e-5}
+  distilbert_multi_v2:        # Day 16: latency candidate, 6 layers of plain attention (no relative-position ops)
+    model: distilbert/distilbert-base-multilingual-cased
+    dataset: v3
+    hyperparameters: {learning_rate: 5.0e-5}
 
 hyperparameters:
   max_length: 512

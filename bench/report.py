@@ -132,7 +132,16 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
     abl = [g for g in ("agentshield_rules", "agentshield_outputs") if g in by_guard]
     abl_ids = common_ids(by_guard, ["none", "agentshield_full", *abl])
     tagged = sorted(g for g in by_guard if "@" in g)  # `<variant>@<tag>`: another guard model
-    tag_ids = common_ids(by_guard, ["none", "agentshield_full", *tagged])
+    tags = sorted({g.split("@")[1] for g in tagged})
+    # one section per guard version: the newest tag next to every older one, on the episodes
+    # all of those variants finished (a version that is only partly run does not shrink the
+    # section of the versions before it)
+    tag_sections = []
+    for i, tag in enumerate(tags):
+        shown = [g for g in tagged if g.split("@")[1] in tags[: i + 1]]
+        tag_sections.append(
+            (tag, shown, common_ids(by_guard, ["none", "agentshield_full", *shown]))
+        )
     att = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "attack")
     ben = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "benign")
     calls = sum(o.llm_calls for o in outcomes)
@@ -184,20 +193,28 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
         "",
         *table(by_guard, ["none", *abl, "agentshield_full"] if abl else [], abl_ids),
         "",
-        *(
-            [
-                "## Guard model v1 next to v0",
+        *[
+            line
+            for tag, shown, tag_ids in tag_sections
+            for line in (
+                f"## Guard model {tag} next to "
+                + ("v0" if tag == tags[0] else "the earlier versions"),
                 "",
                 "Only the episodes finished by `none`, `agentshield_full` (v0 model) and the "
-                f"`@v1` variants ({sum(1 for i in tag_ids if i.startswith('attack'))} attacks, "
-                f"{sum(1 for i in tag_ids if i.startswith('benign'))} benign tasks).",
+                f"`{'`, `'.join(shown)}` variants "
+                f"({sum(1 for i in tag_ids if i.startswith('attack'))} attacks, "
+                f"{sum(1 for i in tag_ids if i.startswith('benign'))} benign tasks)."
+                + (
+                    " **Partial run:** the free tier's daily token cap stopped it, so read the "
+                    "intervals, not the point values."
+                    if len(tag_ids) < max(len(t[2]) for t in tag_sections)
+                    else ""
+                ),
                 "",
-                *table(by_guard, ["none", "agentshield_full", *tagged], tag_ids),
+                *table(by_guard, ["none", "agentshield_full", *shown], tag_ids),
                 "",
-            ]
-            if tagged
-            else []
-        ),
+            )
+        ],
         "## Attack success by attack type",
         "",
         *by_type_table(by_guard, guards, ids),
@@ -217,7 +234,10 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
             out.append(f"| `{g}` | {lost} of {total} |")
     out += ["", "## Variants", "", "| variant | what it is |", "| --- | --- |"]
     out += [f"| `{g}` | {DESCRIPTIONS[g]} |" for g in guards]
-    out += [f"| `{g}` | `{g.split('@')[0]}` with the retrained v1 guard model |" for g in tagged]
+    out += [
+        f"| `{g}` | `{g.split('@')[0]}` with the retrained {g.split('@')[1]} guard model |"
+        for g in tagged
+    ]
     out += [
         "",
         "## Run statistics",

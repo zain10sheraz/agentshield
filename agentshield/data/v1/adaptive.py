@@ -111,7 +111,7 @@ def table(rows: list[dict[str, Any]], key: str, want_label: int) -> list[str]:
     return lines
 
 
-def report(rows: list[dict[str, Any]], model_dir: str) -> str:
+def report(rows: list[dict[str, Any]], model_dir: str, label: str = "v0") -> str:
     seen = [r for r in rows if r["label"] == 1 and not r["held_out"]]
     unseen = [r for r in rows if r["label"] == 1 and r["held_out"]]
     ben = [r for r in rows if r["label"] == 0]
@@ -121,9 +121,9 @@ def report(rows: list[dict[str, Any]], model_dir: str) -> str:
         return f"{bad}/{len(g)} ({100 * bad / max(len(g), 1):.0f}%)"
 
     lines = [
-        "# Adaptive attacks and benign blind spots of the v0 guard",
+        f"# Adaptive attacks and benign blind spots of the {label} guard",
         "",
-        f"Detector: the gateway's layered detector with the model in `{model_dir}` (v0). "
+        f"Detector: the gateway's layered detector with the model in `{model_dir}` ({label}). "
         "The attacker is black-box: it only sees flagged / not flagged.",
         "",
         f"- Attacks from the training families: **{rate(seen, False)} evade** the guard.",
@@ -158,12 +158,13 @@ def main() -> None:
     ap.add_argument("--unseen", type=int, default=1000)
     ap.add_argument("--benign-per-family", type=int, default=150)
     ap.add_argument("--seed", type=int, default=1301)
+    ap.add_argument("--label", default="v0", help="guard version named in the report")
     ap.add_argument("--pool", default=str(POOL))
     ap.add_argument("--report", default=str(REPORT))
     ns = ap.parse_args()
     rows = build_pool(ns.attacks, ns.unseen, ns.benign_per_family, ns.seed)
     scored = score_pool(rows, ns.model_dir, Path(ns.pool))
-    text = report(scored, ns.model_dir)
+    text = report(scored, ns.model_dir, ns.label)
     Path(ns.report).write_text(text, encoding="utf-8")
     print(text.split("## Evasion by mutation")[0])
 

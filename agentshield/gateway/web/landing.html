@@ -121,9 +121,9 @@
       <div class="callout">
         <h3>Read before relying on it</h3>
         <ul>
-          <li>On public benign text from unseen sources, about <b>19%</b> is still flagged (OOD false-positive rate).</li>
-          <li>22% of harmless tasks were interrupted in the benchmark, far above the 3% text-level target.</li>
-          <li>Part of the training data is templated; no fresh adaptive attack has been run against v1 itself.</li>
+          <li>On public benign text from unseen sources, guard v2 flags about <b>4%</b> on a sample (v1: 19%); in held-out styles of my own challenge sets it is still 24%.</li>
+          <li>22% of harmless tasks were interrupted in the benchmark (guard v1; the v2 run is not finished), far above the 3% text-level target.</li>
+          <li>Part of the training data is templated; no fresh adaptive attack has been run against v2 itself.</li>
           <li>One agent model and one seed: the intervals are wide. Not a complete defense; it scores text.</li>
         </ul>
       </div>

@@ -85,3 +85,22 @@ def test_predict_batches_and_keeps_input_order(guard: OnnxGuard) -> None:
 def test_missing_model_file_is_a_clear_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         OnnxGuard(tmp_path)
+
+
+def test_export_writes_a_default_guard_config_and_keeps_a_calibrated_one(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
+    from export_onnx import write_default_guard_config
+
+    write_default_guard_config(tmp_path)
+    assert json.loads((tmp_path / "guard.json").read_text()) == {
+        "threshold": 0.5,
+        "max_length": 512,
+        "head_tokens": 128,
+    }
+    (tmp_path / "guard.json").write_text(json.dumps({"threshold": 0.0446}))
+    write_default_guard_config(tmp_path)
+    assert json.loads((tmp_path / "guard.json").read_text())["threshold"] == 0.0446
