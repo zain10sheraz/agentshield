@@ -29,11 +29,21 @@ def url_for(repo: str, revision: str, name: str) -> str:
     return f"https://huggingface.co/{repo}/resolve/{revision}/{name}"
 
 
-def fetch(url: str, dest: Path) -> None:
+MARKER = ".revision"
+
+
+def is_current(dest: Path, revision: str) -> bool:
+    """True when this folder was downloaded at `revision`. File sizes alone are not enough: two
+    guard versions can have the same byte size (v2 and v3 do), so a stale file would pass."""
+    marker = dest / MARKER
+    return marker.exists() and marker.read_text(encoding="utf-8").strip() == revision
+
+
+def fetch(url: str, dest: Path, keep_same_size: bool = True) -> None:
     req = urllib.request.Request(url, headers={"User-Agent": "agentshield-get-model"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         size = int(resp.headers.get("Content-Length", 0))
-        if dest.exists() and size and dest.stat().st_size == size:
+        if keep_same_size and dest.exists() and size and dest.stat().st_size == size:
             print(f"{dest.name}: already there")
             return
         tmp = dest.with_suffix(dest.suffix + ".part")
@@ -62,8 +72,10 @@ def main() -> None:
     dest = ROOT / args.dest
     dest.mkdir(parents=True, exist_ok=True)
     print(f"{repo} @ {revision[:10]} -> {dest}")
+    current = is_current(dest, revision)
     for name in FILES:
-        fetch(url_for(repo, revision, name), dest / name)
+        fetch(url_for(repo, revision, name), dest / name, keep_same_size=current)
+    (dest / MARKER).write_text(revision + "\n", encoding="utf-8")
     print("done. Start the gateway with: make serve-model")
 
 
