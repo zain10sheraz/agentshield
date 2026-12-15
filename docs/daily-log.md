@@ -173,3 +173,9 @@ One entry per evening: what shipped, real numbers, what broke, commit count, wha
 - **Decision:** two criteria failed (OOD FPR 5.5% vs <= 5%; challenge_v2_unseen attacks caught -4.1 points vs <= 3), so v3 is NOT published and v2 stays; recorded for the owner rather than waived. All recall loss is held-out languages (multilingual 98.7% -> 89.2%) while foreign-language false alarms fall 27.5% -> 7.3%.
 - **What broke:** the chain started before the poller's real pid was known (`setsid` pid differs); lint line lengths (per-file ignore extended to `v[123]`); the Kaggle pull of the 570 MB weights took 7 minutes and resumed after a connection error.
 - Tests: 308 locally.
+
+### Day 17 addendum: the owner waived, v3 shipped
+- Asked which way to go after the table; the owner chose "waive and ship v3". Recorded in ADR 0013 as the owner's decision made after seeing the numbers (README, model card and pages say so).
+- **Published:** Hub model revision `9790ee6f67d2b120f99275f8a02331e5c036a522` (anonymous download byte-identical to local; v2 `7ea4056` stays), gate re-pinned, `results/gate_baseline.json` regenerated from the downloaded model (test F1 0.963 / FPR 5.5%, OOD F1 0.882 / FPR 4.0%), Hub dataset re-uploaded (25,380 generated rows + 4,427 challenge rows), dataset card for v3, model card v3 (v2 copy kept).
+- **Agent-level (gpt-oss-20b, 48 attacks, 18 harmless tasks):** v3 0 of 48 attacks, 83% of tasks done, 22% interrupted, scan p50 20.6 ms; same as v1, v2 28% (intervals overlap). The Groq quota had reset enough (most replies came from the cache, which ignores the guard).
+- Docs: README, landing, about, demo script, post draft, architecture, `tests/test_web.py` now follows the v3 row.
