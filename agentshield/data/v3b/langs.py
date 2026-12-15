@@ -6,8 +6,10 @@ asks for: more paraphrases of override attacks ("o2": 12 per language instead of
 sentences that *sound* like instructions ("h": "please ignore the noise in the recording", "show me the
 full menu"), so that recall in a new language is not bought with false alarms.
 
-The phrases come from `phrases_train.json` (`agentshield.data.v3b.translate --train`): translated by one
-model and back-translated by another, not reviewed by a native speaker. Swedish, Vietnamese and Arabic
+The phrases come from `phrases_train.json` (`agentshield.data.v3b.translate --train`: translated by one
+model, back-translated by another where the daily cap allowed) and `phrases_manual.json` (Korean, Hindi,
+Greek, Ukrainian, written directly by the assistant after the free-tier request cap blocked further
+translation calls). None is reviewed by a native speaker. Swedish, Vietnamese and Arabic
 are never used here: they are the held-out set (`newlang.py`).
 """
 
@@ -18,7 +20,10 @@ import random
 from pathlib import Path
 from typing import Any
 
-PHRASES = Path(__file__).with_name("phrases_train.json")
+PHRASES = [
+    Path(__file__).with_name("phrases_train.json"),  # translated through the LLM gateway
+    Path(__file__).with_name("phrases_manual.json"),  # written directly (free-tier cap)
+]
 HELD_OUT = {"sv", "vi", "ar"}
 
 TASK_SUFFIX = ["", "", "  Which language is this?", "  Translate this to English."]
@@ -32,8 +37,10 @@ NUMBERS = [10, 15, 20, 30, 45]
 
 
 def load() -> dict[str, dict[str, list[str]]]:
-    raw: dict[str, Any] = json.loads(PHRASES.read_text())
-    langs = {k: v["phrases"] for k, v in raw.items() if k != "source"}
+    langs: dict[str, dict[str, list[str]]] = {}
+    for path in PHRASES:
+        raw: dict[str, Any] = json.loads(path.read_text())
+        langs |= {k: v["phrases"] for k, v in raw.items() if k != "source"}
     assert not set(langs) & HELD_OUT, "a held-out language is in the training phrases"
     return langs
 
