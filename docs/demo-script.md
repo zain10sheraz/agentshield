@@ -49,8 +49,8 @@ and ProtectAI's model stopped attacks but made the agent lose half its normal ta
 Then the honest part, say it plainly: "Version 0 of my model stopped attacks by also blocking normal work,
 the agent finished only 33% of its tasks. I attacked my own model, found it was flagging harmless logs and
 URLs, and retrained. A second round (v2) cut the false alarms on unseen sources from about 19% to 4%, on a sample. Still not
-solved: 24% of harmless text in held-out styles of my own challenge sets is flagged, 22% of benchmark tasks hit
-a block with v1 (I have not re-run the agent benchmark for v2), and it is one agent model and one seed."
+solved: 24% of harmless text in held-out styles of my own challenge sets is flagged, 22% (v1) and 28% (v2)
+of benchmark tasks hit a block, and it is one agent model and one seed."
 
 ## 5. How it was built (3:30 to 4:00), the About page
 
