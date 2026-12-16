@@ -25,7 +25,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agentshield.detect.canary import find_canaries
 
-DEFAULT_POLICY_PATH = Path(__file__).resolve().parents[2] / "configs" / "policy.yaml"
+# In a checkout the policy is configs/policy.yaml. The wheel carries a copy next to this file
+# (pyproject: hatch force-include), so `pip install agentshield` also finds a default policy.
+_REPO_POLICY = Path(__file__).resolve().parents[2] / "configs" / "policy.yaml"
+_PACKAGED_POLICY = Path(__file__).resolve().parent / "default_policy.yaml"
+DEFAULT_POLICY_PATH = _REPO_POLICY if _REPO_POLICY.exists() else _PACKAGED_POLICY
 
 
 class Decision(StrEnum):

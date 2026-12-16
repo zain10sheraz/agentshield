@@ -52,6 +52,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["agentshield"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"configs/policy.yaml" = "agentshield/policy/default_policy.yaml"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
