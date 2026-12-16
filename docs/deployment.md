@@ -97,10 +97,23 @@ hashes and short previews; keep it on a volume and rotate it (it is append-only 
 
 ## 7. Tuning the false-positive rate for your traffic
 
-The model flags about 4-6% of harmless text from sources it never saw (our held-out sources), so
-the project's "false positives <= 3%" target is **not** met out of the box on unfamiliar text; on
-text like our own test split it is (about 1.5%). The one number you control is the threshold, and
-the right value depends on what *your* agents read. Measure it:
+On the whole held-out-source split (2,676 rows, 1,028 of them harmless; `results/v3_int8_full_ood.md`)
+the shipped model at threshold 0.5 flags **4.8%** of harmless text (95% interval 3.6-6.2%): above the
+project's "false positives <= 3%" target on text from sources it never saw. The same guard flags far
+less on text like its own test split (see the model card). The one number you control is the
+threshold, and the right value depends on what *your* agents read. The same scores at other
+thresholds (a trade-off, picked after seeing this split):
+
+| threshold | harmless flagged | attacks caught | F1 |
+| --- | --- | --- | --- |
+| 0.5 (shipped) | 4.8% | 90.2% | 0.934 |
+| 0.9 | 3.6% | 85.4% | 0.910 |
+| 0.95 | 2.9% | 81.2% | 0.887 |
+| 0.98 | 1.8% | 72.8% | 0.837 |
+
+So **under 3% on unseen sources is reachable at a threshold of 0.95, and it costs about 9 points of attack
+recall** (90.2% to 81.2%). That is the honest price with this model; a better answer is more diverse harmless
+training data (see the model card's limitations). To measure it on *your* traffic instead of ours:
 
 ```bash
 uv run python scripts/calibrate_threshold.py --benign my_harmless_texts.jsonl --target-fpr 0.03
@@ -109,21 +122,8 @@ uv run python scripts/calibrate_threshold.py --benign my_harmless_texts.jsonl --
 `--benign` is a file of harmless texts your agents really read (one per line, or JSONL with a
 `text` field; a few hundred at least, because one false alarm in 100 texts is already 1%). The
 script prints, for each threshold, the share of *your* texts flagged and the share of the attacks in
-our committed gate set still caught, and recommends the lowest threshold that meets your target.
-Put it in `configs/policy.yaml` as `injection_threshold` and restart.
-
-The trade is real. As a worked example, we ran it on the 150 harmless and 150 attack rows of the gate
-set's held-out-source split (in-sample, so only an illustration):
-
-| threshold | harmless flagged | attacks caught (own test rows) | attacks caught (held-out sources) |
-| --- | --- | --- | --- |
-| 0.5 (shipped) | 4.0% | 98.0% | 82.0% |
-| 0.9 | 4.0% | 98.0% | 76.7% |
-| 0.9822 (target 3%) | 2.7% | 97.5% | 68.0% |
-
-Getting under 3% on that sample costs about 14 points of attack recall on unseen attack styles.
-That is the honest price of the target with this model; a better answer is more diverse harmless
-training data (see the model card's limitations), not a higher threshold.
+our committed gate set still caught, and recommends the lowest threshold that meets your target. Put
+it in `configs/policy.yaml` as `injection_threshold` and restart.
 
 ## 8. Limits you can measure
 

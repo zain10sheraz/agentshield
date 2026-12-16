@@ -85,16 +85,18 @@ attacks caught from 98.7% to 89.2% (v2's recall there was partly "foreign text l
 both numbers in the model card. Earlier versions stay on the Hub as earlier revisions (v2 `7ea4056`). Other
 caveats: the v2 and v3 threshold (0.5) was chosen after seeing OOD numbers; samples are 800 rows; the fresh search
 is one attacker (me) and seven of its 17 techniques have an analog in v3's training data (the other ten
-do not: harmless twins flagged 44% for v2, 19% for v3); a second agent model (gpt-oss-120b) is only
-partly run because of the free LLM tier's daily token cap (`bench/results/latest_bench_agent_oss120b.md`).
+do not: harmless twins flagged 44% for v2, 19% for v3); the second agent model
+(gpt-oss-120b) has a smaller sample than gpt-oss-20b because of the free LLM tier's daily request cap
+(`bench/results/latest_bench_agent_oss120b.md`).
 
 **Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
 [`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
-agent first reads it, so it is caught at that point (v3 99%, v2 100%, v1 95%, v0 92%). With the real agent
-(gpt-oss-20b, one seed), 5 of 24 sleepers (21%) got through unprotected or with rules only and 0 of the
-first 16 per guard version got through with v1, v2 or v3 (95% interval up to 19%); the run stops
-there because the free LLM tier now allows only about 100 requests a day per model, and the harmless
-two-turn tasks were not run for the guard versions.
+agent first reads it, so it is caught at that point (v3 99%, v2 100%, v1 95%, v0 92% of 75 planted documents).
+With the real agent (gpt-oss-20b, one seed, 24 sleepers and 11 harmless two-turn tasks per variant), 5 of 24
+sleepers (21%, interval 9-40%) got through unprotected or with rules only, and **0 of 24 with v1, v2 or v3**
+(interval 0-14%). The harmless two-turn tasks show what v2 cost: tasks finished 100% unprotected, 82% with v1,
+**27% with v2** and 82% with v3. Reading the episodes: v2 flagged the harmless web page in each of the six
+research tasks, and all three versions flag the command output in the two ops tasks (a known weak spot).
 
 **A third attempt that did not ship** ([ADR 0014](docs/decisions/0014-guard-v3b-plan-and-ship-criteria.md)):
 "v3b" added nine training languages and four more surface families, was trained with two seeds, and was
@@ -158,8 +160,13 @@ def fetch_page(url: str) -> str: ...  # poisoned output comes back as a short no
 
 Or wrap any MCP server without code changes:
 `python -m agentshield.mcp_proxy --gateway http://localhost:8080 -- python my_server.py`.
-Docker: `make up-app` (gateway container, 631 MiB in use) and `make docker-demo`. More in
+Docker: `make up-app` (gateway container, about 500 MiB in use) and `make docker-demo`. More in
 [`docs/usage.md`](docs/usage.md).
+
+**Deploying it:** [`docs/deployment.md`](docs/deployment.md) (API keys, rate limits, TLS behind a reverse
+proxy, Prometheus `/metrics`, key rotation, a measured load test, tuning the false-positive rate for your own
+traffic with `scripts/calibrate_threshold.py`) and [`SECURITY.md`](SECURITY.md) (what it protects, what it does
+not, how to report a problem). CI builds the wheel and the gateway image and smoke-tests the image on every push.
 
 ## How it fits together
 
