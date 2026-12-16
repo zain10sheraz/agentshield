@@ -156,7 +156,12 @@ judge (150-row samples) test 0.886 / OOD 0.797 with 11-19% FPR.
 
 ## Latency (CPU)
 
-Same architecture and size as v0, v1 and v2 (172 MB); the table below is the v2 measurement. On 16 Dec
+Same architecture and size as v0, v1 and v2 (172 MB). **Re-measured on an idle machine on 16 Dec 2026** (v3 INT8,
+2 threads, `training/latency_ab.py`, three runs): real test texts (median 79 tokens) end to end p50 **28.4 / 28.7 / 32.9 ms**
+(p95 232-262 ms), short texts (<= 30 tokens) 9.6-10.5 ms, 64 tokens model only 21.5 ms, 128 tokens 45 ms, 512 tokens 333 ms; with 3
+threads 31.1 ms (one run). So the p50 <= 30 ms target is met at the margin when nothing else runs, and not while other jobs
+share the CPU (39-55 ms then). Through the HTTP gateway: `results/loadtest.md`. The table below is the earlier v2
+measurement, taken on a busier machine. On 16 Dec
 2026 v2 and v3 were also timed side by side with `training/latency_ab.py` (`results/latency_ab_v2_v3.md`):
 identical within noise (64 tokens 38.4 / 38.5 ms, 128 tokens 85.8 / 86.2 ms, 512 tokens 426 / 417 ms, model
 only; short texts end to end 14.1 / 13.5 ms; real test texts, median 79 tokens, 45.7 / 54.4 ms), but the
@@ -173,7 +178,7 @@ affects both; numbers still move by about 5 ms between runs:
 | short texts (median 22 tokens), end to end | 25-27 ms |
 | 512 tokens, model only | about 325 ms |
 
-**The target of p50 <= 30 ms is met only for short inputs.** Cost grows about linearly with length, so
+**The target of p50 <= 30 ms is met only for short inputs, or at the margin on an idle machine.** Cost grows about linearly with length, so
 tool outputs and snippets are fast and long pages are slow (scan long pages in chunks, as the gateway
 does). A multilingual DistilBERT trained on the same data was 1.5-2.5x faster (27-29 ms and 8-11 ms) but
 missed far more unfamiliar attacks (OOD recall 74.9% against 88.8%, OOD F1 0.850), so it was not

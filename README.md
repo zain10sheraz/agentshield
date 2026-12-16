@@ -105,9 +105,14 @@ version-to-version differences above (Arabic attacks caught 4% for one seed and 
 data), which is why single-run comparisons in this table should be read with that in mind. The new language
 set is the one place v3 is clearly weak: Swedish attacks 100% caught, Vietnamese 24%, Arabic 11%.
 
-**Latency.** The 30 ms median target is met only for short inputs: DeBERTa-v3-small INT8 takes about
-25 ms (short text, median 22 tokens) to 40 ms (median 87 tokens) end to end, and 50 ms at 128 tokens on
-this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
+**Latency.** The 30 ms median target is met only just, and only on an idle machine. Timed with
+`training/latency_ab.py` on 16 Dec 2026 (v3 INT8, 2 threads, laptop CPU with nothing else running), real test
+texts (median 79 tokens) took p50 **28.4, 28.7 and 32.9 ms** in three runs, short texts (<= 30 tokens) about
+10 ms, 128 tokens 45 ms and 512 tokens 330 ms (model only); p95 on real texts is 230-260 ms because some are
+long. While other jobs ran on the same laptop, the same measurement gave 39-55 ms. Through the HTTP gateway
+(`scripts/loadtest.py`, `results/loadtest.md`) a short tool output takes about 19 ms and a 1500-character page
+about 90 ms, at about 50 and 11 requests per second on 3 cores. Earlier measurements quoted below (25-40 ms)
+were taken on a busier machine. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
 and 8-11 ms) but misses 25% of unseen-source attacks (OOD recall 75% vs 89%), so it was not shipped.
 In-distribution numbers are flattered by templated attacks, so quote the OOD row. Details:
 [`results/v3_int8.md`](results/v3_int8.md), [`results/v3_challenge.md`](results/v3_challenge.md), [`results/fresh_adaptive_v3.md`](results/fresh_adaptive_v3.md),
