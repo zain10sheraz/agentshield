@@ -9,6 +9,7 @@ same policy file, `configs/policy.yaml`.
 from agentshield.sdk import Shield
 
 shield = Shield.remote("http://localhost:8080")  # a running gateway; or Shield.local()
+# a gateway that requires API keys: Shield.remote(url, api_key=...) or set AGENTSHIELD_API_KEY
 
 
 @shield.guard_tool
@@ -30,6 +31,9 @@ Put the proxy in front of a stdio MCP server by changing its command in the agen
 before:  python my_server.py
 after:   python -m agentshield.mcp_proxy --gateway http://localhost:8080 -- python my_server.py
 ```
+
+If the gateway requires API keys, put the key in the environment (`AGENTSHIELD_API_KEY=...`), not on
+the command line; the proxy does not pass it on to the server it wraps.
 
 Without `--gateway` the checks run inside the proxy (set `AGENTSHIELD_MODEL_DIR` for the model;
 without it only the rules run). `--descriptions rules|full|off` controls the check of tool
