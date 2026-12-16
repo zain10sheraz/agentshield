@@ -21,7 +21,7 @@ sits between the agent and its tools:
   to INT8 (172 MB, runs on a CPU). Long pages are scanned in overlapping windows.
 - **Policy engine**: YAML rules on tool calls: allow, block, or ask a human. Strictest rule wins.
 - **Canary checks**: fake secrets planted in the agent's world; any call or link that carries one is blocked.
-- **Three ways in**: Python SDK (`@shield.guard_tool`), MCP proxy (wrap any stdio MCP server), HTTP gateway
+- **Three ways in**: Python SDK (`@shield.guard_tool`), MCP proxy (wrap any MCP server, local or remote), HTTP gateway
   with a live decision log and a web dashboard.
 - **AgentShield-Bench**: three sandboxed test agents attacked with 300 harmless attacks; we measure attack
   success with and without protection, against open-source guard models.

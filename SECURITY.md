@@ -52,8 +52,10 @@ come with a text sample help the next dataset round.
   API key is a bearer secret: anyone who can read the traffic can use it.
 * **One process.** Rate limits, throttles and metrics live in memory of one gateway process.
   Several replicas each enforce their own limit.
-* **MCP.** Only the stdio transport and text content are scanned. Images and other binary content
-  are passed through.
+* **MCP.** The proxy speaks stdio to the agent and wraps a local command or a remote Streamable
+  HTTP server (`--upstream-url`, no custom auth headers yet). It scans text, embedded text
+  resources and resource-link descriptions; images, audio and other binary content pass through
+  unscanned. Resources and prompts of the wrapped server are not exposed through it.
 * **Supply chain.** The model is pinned to a Hub revision (`configs/gate.yaml`, `make model`), and the
   CI gate fails a change that lowers its measured quality. Dependencies are pinned by `uv.lock`; they
   are not audited by us.
