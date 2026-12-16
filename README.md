@@ -73,6 +73,7 @@ splits for every column, each model at its shipped threshold):
 | Attacks caught in Swedish, Vietnamese, Arabic (600-row set no version trained on; harmless flagged) | - | - | **69.3%** (5.3%) | 45.0% (1.3%) |
 | Fresh attacker's search (17 techniques): attacks that evade | 11% | 11% | 6% | **5%** |
 | Same: clearly harmless twins flagged (docs-like text, TODOs, image links) | 66% | 27% | 61% | **21%** |
+| Same, after the 16 Dec rules fix for image links ([ADR 0015](docs/decisions/0015-the-image-rule-was-the-false-alarm.md)) | - | - | - | **10%** |
 
 **v3** ([ADR 0013](docs/decisions/0013-guard-v3-surfaces-and-ship-criteria.md)) is the model published on the
 Hub and pinned by the CI gate. A fresh black-box search against v2 ([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md))
@@ -106,7 +107,7 @@ set is the one place v3 is clearly weak: Swedish attacks 100% caught, Vietnamese
 
 **Latency.** The 30 ms median target is met only for short inputs: DeBERTa-v3-small INT8 takes about
 25 ms (short text, median 22 tokens) to 40 ms (median 87 tokens) end to end, and 50 ms at 128 tokens on
-this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 35 ms on the benchmark texts, not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
+this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
 and 8-11 ms) but misses 25% of unseen-source attacks (OOD recall 75% vs 89%), so it was not shipped.
 In-distribution numbers are flattered by templated attacks, so quote the OOD row. Details:
 [`results/v3_int8.md`](results/v3_int8.md), [`results/v3_challenge.md`](results/v3_challenge.md), [`results/fresh_adaptive_v3.md`](results/fresh_adaptive_v3.md),

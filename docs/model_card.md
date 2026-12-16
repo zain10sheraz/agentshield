@@ -161,7 +161,7 @@ Same architecture and size as v0, v1 and v2 (172 MB); the table below is the v2 
 identical within noise (64 tokens 38.4 / 38.5 ms, 128 tokens 85.8 / 86.2 ms, 512 tokens 426 / 417 ms, model
 only; short texts end to end 14.1 / 13.5 ms; real test texts, median 79 tokens, 45.7 / 54.4 ms), but the
 machine was slower than during the table below, so quote the table's ranges, not these. v3's layered scan
-took p50 35 ms on the benchmark's texts and 14-18 ms on the CI gate set, on an idle machine. 11th Gen Intel Core i5-1135G7 (3 cores visible in
+took p50 30-35 ms on the benchmark's texts and 14-18 ms on the CI gate set, on an idle machine. 11th Gen Intel Core i5-1135G7 (3 cores visible in
 WSL2), 2 threads, one text per call, INT8, measured alternately with the other candidate so load
 affects both; numbers still move by about 5 ms between runs:
 
@@ -198,8 +198,10 @@ shipped (ADR 0011).
   attack it has not seen. AgentShield pairs it with tool-call policy rules and canary checks. In the fresh
   search 5% of 1,020 attacks got through; the weakest case is an instruction hidden in the middle of a long
   text (30%).
-- **Still over-flags some markup.** Harmless image links with a query string (a badge or chart URL) are
-  flagged 57% of the time, markdown table cells 40%; harmless FAQ and policy-style sentences 18-25%.
+- **Still over-flags some markup.** Harmless image links with a query string (a badge or chart URL) were
+  flagged 57% of the time; that was the rules layer, not this model, and after the rule was narrowed on
+  16 Dec 2026 (ADR 0015) it is 0% on the search's twins (the model alone is not the cause). Markdown table
+  cells are still flagged 40%; harmless FAQ and policy-style sentences 18-25%.
   The documentation-like surfaces v2 failed on (chat-template examples, developer TODOs, docs URLs, alt
   text, tutorial calls) are now at 0-22% on the search's twins and 0.5% on the held-out surface variants.
 - **Fresh-search caveat.** One attacker (me), one seed; the twins addressed to a reader are a gray area,
