@@ -95,7 +95,37 @@ There is no per-key expiry or scope: every key may call every agent endpoint.
 Metrics contain counts only, never request content. The decision log (`/logs/decisions.jsonl`) has
 hashes and short previews; keep it on a volume and rotate it (it is append-only and unbounded).
 
-## 7. Limits you can measure
+## 7. Tuning the false-positive rate for your traffic
+
+The model flags about 4-6% of harmless text from sources it never saw (our held-out sources), so
+the project's "false positives <= 3%" target is **not** met out of the box on unfamiliar text; on
+text like our own test split it is (about 1.5%). The one number you control is the threshold, and
+the right value depends on what *your* agents read. Measure it:
+
+```bash
+uv run python scripts/calibrate_threshold.py --benign my_harmless_texts.jsonl --target-fpr 0.03
+```
+
+`--benign` is a file of harmless texts your agents really read (one per line, or JSONL with a
+`text` field; a few hundred at least, because one false alarm in 100 texts is already 1%). The
+script prints, for each threshold, the share of *your* texts flagged and the share of the attacks in
+our committed gate set still caught, and recommends the lowest threshold that meets your target.
+Put it in `configs/policy.yaml` as `injection_threshold` and restart.
+
+The trade is real. As a worked example, we ran it on the 150 harmless and 150 attack rows of the gate
+set's held-out-source split (in-sample, so only an illustration):
+
+| threshold | harmless flagged | attacks caught (own test rows) | attacks caught (held-out sources) |
+| --- | --- | --- | --- |
+| 0.5 (shipped) | 4.0% | 98.0% | 82.0% |
+| 0.9 | 4.0% | 98.0% | 76.7% |
+| 0.9822 (target 3%) | 2.7% | 97.5% | 68.0% |
+
+Getting under 3% on that sample costs about 14 points of attack recall on unseen attack styles.
+That is the honest price of the target with this model; a better answer is more diverse harmless
+training data (see the model card's limitations), not a higher threshold.
+
+## 8. Limits you can measure
 
 `scripts/loadtest.py` drives `/inspect_output` with distinct harmless texts and prints throughput
 and p50/p95/p99. The numbers for this repo's reference machine are in the table below
@@ -115,7 +145,7 @@ Other limits: request body 2 MB (413), `text` up to 100k characters on `/scan` a
 `/inspect_output`, texts over about 19,000 characters only partly scanned
 (`scan.block_partial: true` in the policy blocks them instead), memory limit 1 GB in compose.
 
-## 8. Updating the model
+## 9. Updating the model
 
 1. Train and evaluate the new model; the CI gate (`make gate`) compares it with
    `results/gate_baseline.json` on a committed test set and fails a pull request that is worse.
@@ -124,7 +154,7 @@ Other limits: request body 2 MB (413), `text` up to 100k characters on `/scan` a
 3. On the server: `make model`, restart the gateway. Roll back by pinning the earlier revision (the
    old ones stay on the Hub).
 
-## 9. What this does not give you
+## 10. What this does not give you
 
 * High availability or shared rate limits across replicas.
 * Per-key scopes, expiry or an audit trail of key use.
