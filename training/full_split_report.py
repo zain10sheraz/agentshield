@@ -15,14 +15,16 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from agentshield.data.schema import text_hash  # noqa: E402
-from agentshield.eval.metrics import compute  # noqa: E402
+from agentshield.eval.metrics import auroc, compute  # noqa: E402
 
+SWEEP = (0.3, 0.5, 0.7, 0.9, 0.95, 0.98, 0.99, 0.995)
 PARQUET = {"deberta_v3_small_v3": "dataset_v3.parquet"}
 
 
@@ -107,6 +109,47 @@ def main() -> None:
     for src, g in att.groupby("source"):
         k = int((g.score >= args.threshold).sum())
         lines.append(f"| {src} | {len(g)} | {k} | {pct(k / len(g))} |")
+    lines += [
+        "",
+        "## Threshold sweep (the same scores, other thresholds)",
+        "",
+        "Chosen after seeing this split, so it shows the trade-off, not an unbiased result.",
+        "",
+        "| threshold | harmless flagged | attacks caught | F1 |",
+        "| ---: | ---: | ---: | ---: |",
+    ]
+    for t in SWEEP:
+        fpr = float((benign.score >= t).mean())
+        rec = float((att.score >= t).mean())
+        tp, fp_t = int((att.score >= t).sum()), int((benign.score >= t).sum())
+        prec = tp / (tp + fp_t) if tp + fp_t else 0.0
+        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+        lines.append(f"| {t} | {pct(fpr)} | {pct(rec)} | {f1:.3f} |")
+    torch_path = ROOT / "data" / "runs" / args.run / f"trained_{args.run}_{args.split}.parquet"
+    if torch_path.exists():
+        both = df.merge(pd.read_parquet(torch_path), on="h", suffixes=("", "_torch"))
+        b2, a2 = both[both.label == 0], both[both.label == 1]
+        cut = float(np.quantile(b2.score_torch, 0.97))
+        cut8 = float(np.quantile(b2.score, 0.97))
+        lines += [
+            "",
+            "## Against the PyTorch model (scored on Kaggle)",
+            "",
+            "| | FPR at 0.5 | recall at 0.5 | recall at FPR 3% | AUROC |",
+            "| --- | ---: | ---: | ---: | ---: |",
+            f"| PyTorch | {pct(float((b2.score_torch >= 0.5).mean()))} "
+            f"| {pct(float((a2.score_torch >= 0.5).mean()))} "
+            f"| {pct(float((a2.score_torch > cut).mean()))} "
+            f"| {auroc(both.label.to_numpy(), both.score_torch.to_numpy()):.4f} |",
+            f"| INT8 | {pct(float((b2.score >= 0.5).mean()))} "
+            f"| {pct(float((a2.score >= 0.5).mean()))} "
+            f"| {pct(float((a2.score > cut8).mean()))} "
+            f"| {auroc(both.label.to_numpy(), both.score.to_numpy()):.4f} |",
+            "",
+            "The overall ranking (AUROC) is the same, but the INT8 model's scores sit higher, so "
+            "at 0.5 it flags more of both kinds of text, and at a matched 3% false-positive rate "
+            "it catches fewer attacks than the PyTorch model.",
+        ]
     text = "\n".join(lines) + "\n"
     print(text)
     if args.out:
