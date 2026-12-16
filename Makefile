@@ -68,7 +68,7 @@ eval: ## Rebuild results/baselines.md from saved metrics (no model runs)
 	uv run python training/evaluate.py --report
 
 gate: ## Model gate: does the guard still match results/gate_baseline.json? (downloads the pinned model)
-	uv run python training/gate.py
+	uv run --extra serve python training/gate.py
 
 bench-smoke: ## Small real-LLM sample of the bench agents, no protection (needs GROQ_API_KEY)
 	LLM_CACHE_PATH=data/llm_cache.sqlite uv run python -m bench.smoke

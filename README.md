@@ -218,7 +218,7 @@ only at sandboxed test agents.
 ```bash
 make install-dev   # once: the extras CI uses (data, agents, mcp) plus git hooks
 make check         # ruff, mypy, tests (no network, no GPU)
-make gate          # does the pinned model still match results/gate_baseline.json?
+make gate          # does the pinned model still match results/gate_baseline.json? (adds the serve extra)
 make bench         # AgentShield-Bench, resumable (needs a Groq key in .env)
 ```
 
