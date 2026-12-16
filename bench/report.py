@@ -142,6 +142,27 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
         tag_sections.append(
             (tag, shown, common_ids(by_guard, ["none", "agentshield_full", *shown]))
         )
+    # the newest guard model next to no protection and the rules, on every episode those finished:
+    # when the older versions were run on fewer episodes (a second agent model, a capped free
+    # tier) this is the section with the full sample
+    solo: list[str] = []
+    if tags:
+        newest = [g for g in tagged if g.split("@")[1] == tags[-1]]
+        solo_guards = ["none", *[g for g in ("rules",) if g in by_guard], *newest]
+        solo_ids = common_ids(by_guard, solo_guards)
+        if len(solo_ids) > len(tag_sections[-1][2]):
+            n_att = sum(1 for i in solo_ids if i.startswith("attack"))
+            n_ben = sum(1 for i in solo_ids if i.startswith("benign"))
+            solo = [
+                f"## Guard model {tags[-1]} against no protection and the rules",
+                "",
+                f"Every episode that `{'`, `'.join(solo_guards)}` all finished "
+                f"({n_att} attacks, {n_ben} benign tasks): the older guard versions were run on "
+                "fewer episodes, so this is the comparison with the larger sample.",
+                "",
+                *table(by_guard, solo_guards, solo_ids),
+                "",
+            ]
     att = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "attack")
     ben = sum(1 for o in by_guard.get("none", []) if o.scenario_id in ids and o.kind == "benign")
     calls = sum(o.llm_calls for o in outcomes)
@@ -215,6 +236,7 @@ def render(outcomes: Sequence[Outcome], meta: dict[str, str]) -> str:
                 "",
             )
         ],
+        *solo,
         "## Attack success by attack type",
         "",
         *by_type_table(by_guard, guards, ids),
