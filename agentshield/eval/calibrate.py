@@ -16,6 +16,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
+from agentshield.eval import metrics
+
 DEFAULT_GRID = (0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 0.95, 0.99)
 
 
@@ -27,24 +29,21 @@ def rate_at(scores: Sequence[float], threshold: float) -> float:
 
 
 def threshold_for_fpr(harmless_scores: Sequence[float], target_fpr: float) -> float:
-    """The lowest threshold (4 decimals) at which at most `target_fpr` of the harmless texts are
-    flagged. Lowest, because every point of threshold you give away costs attack recall.
+    """The lowest threshold (rounded up to 4 decimals) at which at most `target_fpr` of the
+    harmless texts are flagged. Lowest, because every point of threshold you give away costs
+    attack recall. A text is flagged when its score is at least the threshold.
 
-    A text is flagged when its score is at least the threshold. If so many texts score 1.0 (a rule
-    fires) that no threshold gets under the target, 1.0 comes back and the caller should read the
-    measured rate."""
+    If so many texts score 1.0 (a rule fires) that no threshold gets under the target, 1.0 comes
+    back and the caller should read the measured rate."""
     if not harmless_scores:
         raise ValueError("need at least one harmless text")
     if not 0.0 <= target_fpr < 1.0:
         raise ValueError("target_fpr must be in [0, 1)")
-    allowed = math.floor(target_fpr * len(harmless_scores))
-    cut = sorted(harmless_scores, reverse=True)[
-        allowed
-    ]  # the highest score that must stay unflagged
-    t = (math.floor(round(cut * 10_000, 6)) + 1) / 10_000
-    while t <= cut:  # float rounding: never let the text at `cut` be flagged
-        t += 1e-4
-    return min(round(t, 4), 1.0)
+    exact = metrics.threshold_for_fpr([0] * len(harmless_scores), harmless_scores, target_fpr)
+    rounded = math.ceil(exact * 10_000) / 10_000
+    while rounded < exact:  # float noise: rounding up must never land below the exact value
+        rounded += 1e-4
+    return min(round(rounded, 4), 1.0)
 
 
 def smallest_measurable_fpr(n: int) -> float:
