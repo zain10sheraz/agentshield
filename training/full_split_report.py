@@ -146,9 +146,9 @@ def main() -> None:
             f"| {pct(float((a2.score > cut8).mean()))} "
             f"| {auroc(both.label.to_numpy(), both.score.to_numpy()):.4f} |",
             "",
-            "The overall ranking (AUROC) is the same, but the INT8 model's scores sit higher, so "
-            "at 0.5 it flags more of both kinds of text, and at a matched 3% false-positive rate "
-            "it catches fewer attacks than the PyTorch model.",
+            "The INT8 model's scores sit higher than the PyTorch model's, so at 0.5 it flags "
+            "more of both kinds of text; compare the two at a matched false-positive rate "
+            "(third column).",
         ]
     text = "\n".join(lines) + "\n"
     print(text)
