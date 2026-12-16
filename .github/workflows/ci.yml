@@ -27,3 +27,17 @@ jobs:
         run: uv run mypy agentshield bench
       - name: Test
         run: uv run pytest
+
+  package:
+    # the wheel and the gateway image must keep building, and the image must start and refuse
+    # a call without a key
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build the wheel
+        run: uv build --wheel
+      - name: Build the gateway image
+        run: docker build --target gateway -t agentshield-gateway:ci .
+      - name: Smoke-test the image
+        run: scripts/smoke_image.sh agentshield-gateway:ci
