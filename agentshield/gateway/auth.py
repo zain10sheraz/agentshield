@@ -103,14 +103,17 @@ class LoginThrottle:
     def _recent(self, key: str) -> list[float]:
         now = self._clock()
         recent = [t for t in self._fails.get(key, []) if now - t < self.window]
-        self._fails[key] = recent
+        if recent:
+            self._fails[key] = recent
+        else:
+            self._fails.pop(key, None)  # an address with no recent failure is not remembered
         return recent
 
     def allowed(self, key: str) -> bool:
         return len(self._recent(key)) < self.limit
 
     def fail(self, key: str) -> None:
-        self._recent(key).append(self._clock())
+        self._fails[key] = [*self._recent(key), self._clock()]
 
     def reset(self, key: str) -> None:
         self._fails.pop(key, None)

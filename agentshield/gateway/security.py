@@ -20,6 +20,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+MAX_PRINCIPALS = 10_000  # distinct keys / client addresses a rate limiter remembers at once
 MAX_BODY_BYTES = 2_000_000  # a 500k-character inspect request is about 2 MB of JSON at worst
 BUCKETS_MS = (1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500)
 
@@ -85,6 +86,8 @@ class RateLimiter:
         rate = self.per_minute / 60.0
         now = self._now()
         with self._lock:
+            if len(self._state) > MAX_PRINCIPALS:
+                self._forget_idle(now, rate)
             tokens, last = self._state.get(who, (float(self.capacity), now))
             tokens = min(self.capacity, tokens + (now - last) * rate)
             if tokens >= 1.0:
@@ -92,6 +95,12 @@ class RateLimiter:
                 return 0.0
             self._state[who] = (tokens, now)
             return (1.0 - tokens) / rate
+
+    def _forget_idle(self, now: float, rate: float) -> None:
+        """Drop principals whose bucket has refilled: they behave like a new one. This bounds the
+        memory when clients come from many addresses (the lock is already held)."""
+        full_after = self.capacity / rate
+        self._state = {k: v for k, v in self._state.items() if now - v[1] < full_after}
 
 
 class Metrics:

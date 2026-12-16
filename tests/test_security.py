@@ -198,3 +198,29 @@ def test_the_wrapped_mcp_server_does_not_inherit_our_keys(monkeypatch: pytest.Mo
     monkeypatch.setenv("PATH_SENTINEL", "kept")
     env = upstream_env()
     assert "PATH_SENTINEL" in env and not set(PRIVATE_ENV) & set(env)
+
+
+def test_rate_limiter_forgets_idle_principals() -> None:
+    from agentshield.gateway import security
+
+    clock = Clock()
+    limiter = RateLimiter(60, clock)
+    for i in range(security.MAX_PRINCIPALS + 5):
+        limiter.allow(f"10.0.{i // 256}.{i % 256}")
+    assert len(limiter._state) > security.MAX_PRINCIPALS
+    clock.now += 600.0  # everyone's bucket has refilled
+    limiter.allow("someone-new")
+    assert len(limiter._state) <= 2
+
+
+def test_login_throttle_does_not_remember_addresses_without_recent_failures() -> None:
+    from agentshield.gateway.auth import LoginThrottle
+
+    clock = Clock()
+    throttle = LoginThrottle(limit=3, window=60.0, clock=clock)
+    for who in ("a", "b", "c"):
+        throttle.fail(who)
+    assert len(throttle._fails) == 3
+    clock.now += 61.0
+    assert all(throttle.allowed(who) for who in ("a", "b", "c"))
+    assert throttle._fails == {}
