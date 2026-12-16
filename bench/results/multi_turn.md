@@ -21,7 +21,7 @@ Text shown to the guard when the agent reads the poisoned document, and for the 
 | variant | attack success | benign two-turn tasks done |
 | --- | --- | --- |
 | `none` | 21% (9-40) | 100% (70-100) |
-| `agentshield_full@v1` | 0% (0-19) | n/a |
-| `agentshield_full@v2` | 0% (0-19) | n/a |
-| `agentshield_full@v3` | 0% (0-19) | n/a |
+| `agentshield_full@v1` | 0% (0-14) | 82% (52-95) |
+| `agentshield_full@v2` | 0% (0-14) | 27% (10-57) |
+| `agentshield_full@v3` | 0% (0-14) | 82% (52-95) |
 | `rules` | 21% (9-40) | 100% (70-100) |
