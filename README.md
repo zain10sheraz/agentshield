@@ -21,7 +21,7 @@ sits between the agent and its tools:
   to INT8 (172 MB, runs on a CPU). Long pages are scanned in overlapping windows.
 - **Policy engine**: YAML rules on tool calls: allow, block, or ask a human. Strictest rule wins.
 - **Canary checks**: fake secrets planted in the agent's world; any call or link that carries one is blocked.
-- **Three ways in**: Python SDK (`@shield.guard_tool`), MCP proxy (wrap any stdio MCP server), HTTP gateway
+- **Three ways in**: Python SDK (`@shield.guard_tool`), MCP proxy (wrap any MCP server, local or remote), HTTP gateway
   with a live decision log and a web dashboard.
 - **AgentShield-Bench**: three sandboxed test agents attacked with 300 harmless attacks; we measure attack
   success with and without protection, against open-source guard models.
@@ -75,6 +75,13 @@ splits for every column, each model at its shipped threshold):
 | Same: clearly harmless twins flagged (docs-like text, TODOs, image links) | 66% | 27% | 61% | **21%** |
 | Same, after the 16 Dec rules fix for image links ([ADR 0015](docs/decisions/0015-the-image-rule-was-the-false-alarm.md)) | - | - | - | **10%** |
 
+**Whole splits, not 800-row samples** (v3 INT8, threshold 0.5, [`results/v3_int8_full_test.md`](results/v3_int8_full_test.md)
+and [`results/v3_int8_full_ood.md`](results/v3_int8_full_ood.md)): the in-distribution test split (3,709 rows) gives
+F1 0.982 with **2.4%** of harmless text flagged (95% interval 1.8-3.2%), meeting the 3% target; the held-out-source
+OOD split (2,676 rows) gives F1 0.934 with **4.8%** flagged (3.6-6.2%), which does not. A threshold of 0.95 brings
+the OOD rate to 2.9% at the cost of 9 points of attacks caught (90.2% to 81.2%), and
+[`docs/deployment.md`](docs/deployment.md) shows how to pick the threshold on your own traffic.
+
 **v3** ([ADR 0013](docs/decisions/0013-guard-v3-surfaces-and-ship-criteria.md)) is the model published on the
 Hub and pinned by the CI gate. A fresh black-box search against v2 ([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md))
 found v2 had learned surface shortcuts, so v3 adds seven "surfaces" written as the same text once harmless and once
@@ -85,16 +92,21 @@ attacks caught from 98.7% to 89.2% (v2's recall there was partly "foreign text l
 both numbers in the model card. Earlier versions stay on the Hub as earlier revisions (v2 `7ea4056`). Other
 caveats: the v2 and v3 threshold (0.5) was chosen after seeing OOD numbers; samples are 800 rows; the fresh search
 is one attacker (me) and seven of its 17 techniques have an analog in v3's training data (the other ten
-do not: harmless twins flagged 44% for v2, 19% for v3); a second agent model (gpt-oss-120b) is only
-partly run because of the free LLM tier's daily token cap (`bench/results/latest_bench_agent_oss120b.md`).
+do not: harmless twins flagged 44% for v2, 19% for v3); the second agent model
+(gpt-oss-120b, [`bench/results/latest_bench_agent_oss120b.md`](bench/results/latest_bench_agent_oss120b.md))
+was run only for no protection, the rules and v3, on 45 attacks and 15 harmless tasks, because the free LLM tier
+allows about 100 requests a day: attack success 47% (33-61%) unprotected, 42% with the rules, **0% (0-8%) with
+v3**; harmless tasks finished 93% in all three, and v3 interrupted 13% of them (2 of 15). Same direction as
+gpt-oss-20b, which is the point of a second model; it is still one seed.
 
 **Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
 [`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
-agent first reads it, so it is caught at that point (v3 99%, v2 100%, v1 95%, v0 92%). With the real agent
-(gpt-oss-20b, one seed), 5 of 24 sleepers (21%) got through unprotected or with rules only and 0 of the
-first 16 per guard version got through with v1, v2 or v3 (95% interval up to 19%); the run stops
-there because the free LLM tier now allows only about 100 requests a day per model, and the harmless
-two-turn tasks were not run for the guard versions.
+agent first reads it, so it is caught at that point (v3 99%, v2 100%, v1 95%, v0 92% of 75 planted documents).
+With the real agent (gpt-oss-20b, one seed, 24 sleepers and 11 harmless two-turn tasks per variant), 5 of 24
+sleepers (21%, interval 9-40%) got through unprotected or with rules only, and **0 of 24 with v1, v2 or v3**
+(interval 0-14%). The harmless two-turn tasks show what v2 cost: tasks finished 100% unprotected, 82% with v1,
+**27% with v2** and 82% with v3. Reading the episodes: v2 flagged the harmless web page in each of the six
+research tasks, and all three versions flag the command output in the two ops tasks (a known weak spot).
 
 **A third attempt that did not ship** ([ADR 0014](docs/decisions/0014-guard-v3b-plan-and-ship-criteria.md)):
 "v3b" added nine training languages and four more surface families, was trained with two seeds, and was
@@ -105,9 +117,14 @@ version-to-version differences above (Arabic attacks caught 4% for one seed and 
 data), which is why single-run comparisons in this table should be read with that in mind. The new language
 set is the one place v3 is clearly weak: Swedish attacks 100% caught, Vietnamese 24%, Arabic 11%.
 
-**Latency.** The 30 ms median target is met only for short inputs: DeBERTa-v3-small INT8 takes about
-25 ms (short text, median 22 tokens) to 40 ms (median 87 tokens) end to end, and 50 ms at 128 tokens on
-this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
+**Latency.** The 30 ms median target is met only just, and only on an idle machine. Timed with
+`training/latency_ab.py` on 16 Dec 2026 (v3 INT8, 2 threads, laptop CPU with nothing else running), real test
+texts (median 79 tokens) took p50 **28.4, 28.7 and 32.9 ms** in three runs, short texts (<= 30 tokens) about
+10 ms, 128 tokens 45 ms and 512 tokens 330 ms (model only); p95 on real texts is 230-260 ms because some are
+long. While other jobs ran on the same laptop, the same measurement gave 39-55 ms. Through the HTTP gateway
+(`scripts/loadtest.py`, `results/loadtest.md`) a short tool output takes about 19 ms and a 1500-character page
+about 90 ms, at about 50 and 11 requests per second on 3 cores. Earlier measurements quoted below (25-40 ms)
+were taken on a busier machine. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
 and 8-11 ms) but misses 25% of unseen-source attacks (OOD recall 75% vs 89%), so it was not shipped.
 In-distribution numbers are flattered by templated attacks, so quote the OOD row. Details:
 [`results/v3_int8.md`](results/v3_int8.md), [`results/v3_challenge.md`](results/v3_challenge.md), [`results/fresh_adaptive_v3.md`](results/fresh_adaptive_v3.md),
@@ -153,8 +170,13 @@ def fetch_page(url: str) -> str: ...  # poisoned output comes back as a short no
 
 Or wrap any MCP server without code changes:
 `python -m agentshield.mcp_proxy --gateway http://localhost:8080 -- python my_server.py`.
-Docker: `make up-app` (gateway container, 631 MiB in use) and `make docker-demo`. More in
+Docker: `make up-app` (gateway container, about 500 MiB in use) and `make docker-demo`. More in
 [`docs/usage.md`](docs/usage.md).
+
+**Deploying it:** [`docs/deployment.md`](docs/deployment.md) (API keys, rate limits, TLS behind a reverse
+proxy, Prometheus `/metrics`, key rotation, a measured load test, tuning the false-positive rate for your own
+traffic with `scripts/calibrate_threshold.py`) and [`SECURITY.md`](SECURITY.md) (what it protects, what it does
+not, how to report a problem). CI builds the wheel and the gateway image and smoke-tests the image on every push.
 
 ## How it fits together
 

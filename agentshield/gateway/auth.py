@@ -1,8 +1,9 @@
 """Sign-in for the web UI: one account, signed session cookies, a login throttle.
 
 The dashboard shows what the gateway decided (hashes and short previews, never raw text), so it is
-behind a login. The checks API (`/scan`, `/check_call`, `/inspect_output`) is for agents and stays
-open: keep the gateway on a trusted network or behind your own reverse proxy.
+behind a login. The checks API (`/scan`, `/check_call`, `/inspect_output`) is for agents and uses
+API keys instead (`agentshield.gateway.security`); with no keys configured it is open, so keep such
+a gateway on a trusted network.
 
 * Credentials come from `DASHBOARD_USER` (default `admin`) and `DASHBOARD_PASSWORD`. If no password
   is set, a random one is generated and written to the gateway's log once at startup.
@@ -102,14 +103,17 @@ class LoginThrottle:
     def _recent(self, key: str) -> list[float]:
         now = self._clock()
         recent = [t for t in self._fails.get(key, []) if now - t < self.window]
-        self._fails[key] = recent
+        if recent:
+            self._fails[key] = recent
+        else:
+            self._fails.pop(key, None)  # an address with no recent failure is not remembered
         return recent
 
     def allowed(self, key: str) -> bool:
         return len(self._recent(key)) < self.limit
 
     def fail(self, key: str) -> None:
-        self._recent(key).append(self._clock())
+        self._fails[key] = [*self._recent(key), self._clock()]
 
     def reset(self, key: str) -> None:
         self._fails.pop(key, None)

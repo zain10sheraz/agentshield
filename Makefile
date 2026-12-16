@@ -2,7 +2,7 @@
 COMPOSE := docker compose
 MODEL_DIR ?= data/models/agentshield-guard
 
-.PHONY: model gate help install install-dev up down up-app docker-demo bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
+.PHONY: model gate help install install-dev up down up-app docker-demo smoke-image loadtest bench-smoke serve serve-model gateway-demo llm-ping test lint typecheck check data train eval eval-baselines bench clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -24,6 +24,13 @@ down: ## Stop everything (do this before switching to AutoSRE)
 up-app: ## Build and start the gateway container on :8080 (profile app, needs `make model` first)
 	mkdir -p data/gateway-logs && chmod 777 data/gateway-logs
 	$(COMPOSE) --profile app up -d --build gateway
+
+smoke-image: ## Build the gateway image and check it starts, refuses a call without a key and scans one with a key
+	docker build --target gateway -t agentshield-gateway:ci .
+	scripts/smoke_image.sh agentshield-gateway:ci
+
+loadtest: ## Throughput and latency of a running gateway (make serve-model first; see docs/deployment.md)
+	uv run python scripts/loadtest.py --concurrency 1 4 --requests 100 --chars 300 1500
 
 docker-demo: ## Run the demo agent (MCP + proxy) against the gateway container
 	$(COMPOSE) --profile app run --rm --build demo

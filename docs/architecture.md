@@ -46,7 +46,7 @@ Dataset pipeline (public + generated data, versioned with DVC) → Kaggle GPU tr
 | CI model gate: pinned HF model, committed 700-row gate set, baseline, tolerances | done | `training/gate.py`, `agentshield/eval/gate.py`, `configs/gate.yaml`, `tests/gate/` |
 | Shared decision core (`ShieldCore`): HTTP app, SDK and proxy all call it | done | `agentshield/gateway/core.py` |
 | Python SDK: `Shield.local()` / `Shield.remote(url)`, `scan`, `check_call`, `@guard_tool` | done | `agentshield/sdk.py` |
-| MCP proxy: wraps any stdio MCP server, checks calls, scans outputs and tool descriptions | done | `agentshield/mcp_proxy.py` |
+| MCP proxy: wraps any MCP server (local command or remote URL), checks calls, scans outputs and tool descriptions | done | `agentshield/mcp_proxy.py` |
 | Structure-aware scanning of JSON results | done | `agentshield/detect/structure.py` |
 | CPU Docker images (gateway 471 MB, demo 499 MB), compose profile `app` | done | `Dockerfile`, `docker-compose.yml` |
 | Demo: gullible agent + fake MCP server, unprotected vs protected | done | `examples/` |
@@ -63,7 +63,7 @@ result to `/inspect_output` before the agent sees it. Two clients make both call
 the `@shield.guard_tool` decorator (Python agents) and the MCP proxy (any MCP agent):
 
 ```
-agent --stdio--> agentshield.mcp_proxy --stdio--> real MCP server
+agent --stdio--> agentshield.mcp_proxy --stdio or HTTP--> real MCP server
                       |  check_call (before)  /  inspect_output (after)
                       v
                  gateway (HTTP)   or   the same ShieldCore running inside the proxy

@@ -87,3 +87,17 @@ def test_bench_agent_llm_task_exists_and_is_pinned_to_one_model() -> None:
     task = _load("bench.yaml")["agent_llm_task"]
     models = _load("llm.yaml")["tasks"][task]["models"]
     assert len(models) == 1, "no fallback: every variant must use the same model"
+
+
+def test_wheel_carries_the_default_policy() -> None:
+    """A pip-installed copy has no configs/ folder, so the wheel must ship the policy itself."""
+    import tomllib
+    from pathlib import Path
+
+    from agentshield.policy.engine import _PACKAGED_POLICY, DEFAULT_POLICY_PATH
+
+    root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    forced = pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+    assert forced == {"configs/policy.yaml": f"agentshield/policy/{_PACKAGED_POLICY.name}"}
+    assert (root / "configs" / "policy.yaml").exists() and DEFAULT_POLICY_PATH.exists()

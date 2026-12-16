@@ -13,16 +13,19 @@ To the agent the proxy is an MCP server; to the real server it is an MCP client.
 Use it as the command in an agent's MCP config:
 
     python -m agentshield.mcp_proxy --gateway http://localhost:8080 -- python my_server.py
+    python -m agentshield.mcp_proxy --upstream-url https://mcp.example.com/mcp   (remote server)
 
 Without --gateway the checks run in this process (model from AGENTSHIELD_MODEL_DIR).
 Only tools are proxied. Resources and prompts are not exposed, so they cannot bypass the checks.
-Only text content is scanned; images and binary blocks pass through unchecked.
+Scanned: text blocks, embedded text (or text-like binary) resources, the description of a resource
+link. Not scanned: images, audio and other binary blocks, which pass through unchanged.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import hashlib
 import os
 import sys
@@ -80,17 +83,52 @@ class ToolFilter:
         return ok
 
 
+MAX_BLOB_BYTES = 1_000_000  # decode at most this much of a text-like binary resource
+TEXT_LIKE = ("application/json", "application/xml", "application/yaml", "application/x-yaml")
+
+
+def _text_like(mime: str | None) -> bool:
+    mime = (mime or "").split(";")[0].strip().lower()
+    return mime.startswith("text/") or mime in TEXT_LIKE or mime.endswith(("+json", "+xml"))
+
+
+def _block_text(block: Any) -> str | None:
+    """The text of a result block that an agent will read, or None if it holds none.
+
+    Text blocks, embedded text resources (and text-like binary ones, decoded), and the name,
+    title and description of a resource link are text the model reads. Images and audio are not
+    scanned (there is nothing to read without OCR or speech recognition): they pass through."""
+    if isinstance(block, types.TextContent):
+        return block.text
+    if isinstance(block, types.EmbeddedResource):
+        res = block.resource
+        if isinstance(res, types.TextResourceContents):
+            return res.text
+        if isinstance(res, types.BlobResourceContents) and _text_like(res.mime_type):
+            try:
+                raw = base64.b64decode(res.blob, validate=False)[:MAX_BLOB_BYTES]
+            except ValueError:
+                return None
+            return raw.decode("utf-8", errors="replace")
+        return None
+    if isinstance(block, types.ResourceLink):
+        parts = [block.name, block.title or "", block.description or ""]
+        return "\n".join(p for p in parts if p)
+    return None
+
+
 async def _filter_result(
     shield: Shield, tool: str, result: types.CallToolResult
 ) -> types.CallToolResult:
     content: list[Any] = []
     clean: set[str] = set()  # texts already judged safe: servers send the same data twice
     for block in result.content:
-        if isinstance(block, types.TextContent):
-            shown, verdict = await asyncio.to_thread(shield.filter_output, block.text, tool)
+        text = _block_text(block)
+        if text is not None:
+            shown, verdict = await asyncio.to_thread(shield.filter_output, text, tool)
             if verdict.action != "allow":
-                block = types.TextContent(text=shown)
-            else:
+                block = types.TextContent(text=shown)  # whatever the block was, now a notice
+            elif isinstance(block, types.TextContent):
                 clean.add(scannable_text(block.text)[0])
         content.append(block)
     structured, is_error = result.structured_content, result.is_error
@@ -145,20 +183,47 @@ def build_proxy(
 
 
 async def serve(
-    shield: Shield, upstream_params: StdioServerParameters, descriptions: DescriptionScan = "rules"
+    shield: Shield,
+    upstream_params: StdioServerParameters | str,
+    descriptions: DescriptionScan = "rules",
 ) -> None:
+    """Run the proxy on stdio in front of a local command or a remote (Streamable HTTP) URL."""
     async with Client(upstream_params) as upstream:
         server = build_proxy(shield, upstream, descriptions=descriptions)
         async with stdio_server() as (read, write):
             await server.run(read, write, server.create_initialization_options())
 
 
+# The proxy's own credentials must not reach the server it wraps: that server is the thing being
+# guarded against, and a poisoned one could read them from its environment.
+PRIVATE_ENV = (
+    "AGENTSHIELD_API_KEY",
+    "AGENTSHIELD_API_KEYS",
+    "DASHBOARD_PASSWORD",
+    "DASHBOARD_SECRET",
+)
+
+
+def upstream_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in PRIVATE_ENV}
+
+
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(
         prog="python -m agentshield.mcp_proxy",
-        description="Protect an MCP server: everything after `--` is the real server's command.",
+        description="Protect an MCP server: everything after `--` is the real server's command, "
+        "or pass --upstream-url for a remote server.",
     )
-    parser.add_argument("--gateway", help="URL of a running AgentShield gateway (default: local)")
+    parser.add_argument(
+        "--upstream-url",
+        help="URL of a remote MCP server (Streamable HTTP) to protect instead of a local command; "
+        "the agent still talks to this proxy over stdio",
+    )
+    parser.add_argument(
+        "--gateway",
+        help="URL of a running AgentShield gateway (default: local); if it needs an API key, "
+        "set AGENTSHIELD_API_KEY (not a flag: command lines show up in `ps`)",
+    )
     parser.add_argument("--agent", help="name recorded in the decision log")
     parser.add_argument(
         "--descriptions",
@@ -167,13 +232,13 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
         help="how to check tool descriptions: rules (default), full (rules + model), off",
     )
     argv = sys.argv[1:] if argv is None else argv
-    if "--" not in argv:
-        parser.error("put the real server's command after `--`")
-    cut = argv.index("--")
-    command = argv[cut + 1 :]
-    if not command:
-        parser.error("no server command after `--`")
-    return parser.parse_args(argv[:cut]), command
+    cut = argv.index("--") if "--" in argv else len(argv)
+    args, command = parser.parse_args(argv[:cut]), argv[cut + 1 :]
+    if args.upstream_url and command:
+        parser.error("give either --upstream-url or a command after `--`, not both")
+    if not args.upstream_url and not command:
+        parser.error("put the real server's command after `--` (or pass --upstream-url)")
+    return args, command
 
 
 def main() -> None:
@@ -183,7 +248,9 @@ def main() -> None:
         if args.gateway
         else Shield.local(agent=args.agent)
     )
-    params = StdioServerParameters(command=command[0], args=command[1:], env=dict(os.environ))
+    params: StdioServerParameters | str = args.upstream_url or StdioServerParameters(
+        command=command[0], args=command[1:], env=upstream_env()
+    )
     asyncio.run(serve(shield, params, descriptions=args.descriptions))
 
 
