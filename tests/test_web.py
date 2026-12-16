@@ -55,7 +55,7 @@ def test_dashboard_and_data_endpoints_need_a_session() -> None:
     assert r.status_code == 303 and r.headers["location"] == "/login"
     assert client.get("/stats").status_code == 401
     assert client.get("/decisions").status_code == 401
-    # the agent-facing API stays open
+    # the agent-facing API is open unless API keys are configured (tests/test_security.py)
     assert client.get("/health").status_code == 200
     assert client.post("/scan", json={"text": "hello there"}).status_code == 200
 
@@ -129,3 +129,14 @@ def test_throttle_window_expires() -> None:
     t.fail("a"), t.fail("a")
     t.reset("a")
     assert t.allowed("a")
+
+
+def test_session_cookie_is_secure_when_served_over_tls() -> None:
+    plain = make().post("/login", content="username=admin&password=s3cret")
+    assert "secure" not in plain.headers["set-cookie"].lower()
+    behind_proxy = make().post(
+        "/login",
+        content="username=admin&password=s3cret",
+        headers={"X-Forwarded-Proto": "https"},
+    )
+    assert "secure" in behind_proxy.headers["set-cookie"].lower()
