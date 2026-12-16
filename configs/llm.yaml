@@ -43,6 +43,16 @@ tasks:
   bench_agent_oss20b:
     models:
       - groq/openai/gpt-oss-20b
+  # v3b held-out language set (ADR 0014): stock phrases translated by one model and back-translated by
+  # a different one, so nonsense is caught. Small, cached, one request per language.
+  translate:
+    models:
+      - groq/openai/gpt-oss-120b
+      - groq/openai/gpt-oss-20b
+  backcheck:
+    models:
+      - groq/openai/gpt-oss-20b
+      - groq/openai/gpt-oss-120b
   # Meta Prompt Guard 2 (86M classifier) as a benchmark baseline. The reply is the injection
   # probability. 14,400 requests/day on the free tier (13 Dec 2026).
   prompt_guard:

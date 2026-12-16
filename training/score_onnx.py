@@ -28,6 +28,7 @@ PARQUET = {
     "v2": "dataset_v1.parquet",
     "v3": "dataset_v2.parquet",
     "v4": "dataset_v3.parquet",
+    "v5": "dataset_v3b.parquet",
 }  # see training/kaggle_run.py
 
 

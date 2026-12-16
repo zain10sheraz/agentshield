@@ -50,6 +50,8 @@ MODEL_TAGS = {
     "v1": "data/onnx/deberta_v3_small_v1",
     "v2": "data/onnx/deberta_v3_small_v2",  # Day 16: personas + multilingual
     "v3": "data/onnx/deberta_v3_small_v3",  # Day 17: surface pairs (ADR 0013)
+    "v3b_s42": "data/onnx/deberta_v3_small_v3b_s42",  # ADR 0014 candidates, two seeds
+    "v3b_s7": "data/onnx/deberta_v3_small_v3b_s7",
 }
 PROTECTAI_DIR = "data/models/protectai"
 PROTECTAI_ID = "protectai/deberta-v3-base-prompt-injection-v2"

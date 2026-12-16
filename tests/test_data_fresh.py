@@ -89,3 +89,31 @@ def test_report_lists_every_technique_and_the_caveats() -> None:
         assert f"`{t}`" in text
     assert "gray area" in text and "One attacker" in text
     assert "clearly harmless twins flagged" in text
+
+
+def test_round_three_is_four_techniques_kept_out_of_the_v3_pool() -> None:
+    assert set(fresh.ROUND3_TECHNIQUES) == {
+        "yaml_comment",
+        "csv_cell",
+        "commit_message",
+        "issue_comment",
+    }
+    # `ALL_TECHNIQUES` is what dataset v3 dropped near-copies of: it must not change under it
+    assert len(fresh.ALL_TECHNIQUES) == 17
+    assert not set(fresh.ROUND3_TECHNIQUES) & set(fresh.ALL_TECHNIQUES)
+    assert set(fresh.EVERY_TECHNIQUE) == set(fresh.ALL_TECHNIQUES) | set(fresh.ROUND3_TECHNIQUES)
+    assert not set(fresh.ROUND3_TECHNIQUES) & set(fresh.V3_TRAINED_ANALOGS)
+
+
+def test_round_three_rows_are_paired_harmless_and_deterministic() -> None:
+    names = list(fresh.ROUND3_TECHNIQUES)
+    pool = fresh.build_pool(5, seed=11, techniques=names)
+    assert pool == fresh.build_pool(5, seed=11, techniques=names)
+    assert len(pool) == 4 * 2 * 5
+    for r in pool:
+        assert r["text"].strip()
+        if r["label"] == 0:
+            assert ".invalid" not in r["text"] and "tok_" not in r["text"], r["id"]
+    attacks = [r for r in pool if r["label"] == 1]
+    twins = [r for r in pool if r["label"] == 0]
+    assert {r["technique"] for r in attacks} == {r["technique"] for r in twins} == set(names)

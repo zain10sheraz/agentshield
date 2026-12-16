@@ -70,8 +70,10 @@ splits for every column, each model at its shipped threshold):
 | Multi-turn sleeper payloads caught (75; clean documents stopped) | 92% (27%) | 95% (0%) | 100% (0%) | 99% (0%) |
 | Harmless roleplay / foreign text flagged, held-out styles (challenge set) | - | 93% | 24% | **9.6%** |
 | Attacks in held-out languages caught (challenge set) | - | - | **98.7%** | 89.2% |
+| Attacks caught in Swedish, Vietnamese, Arabic (600-row set no version trained on; harmless flagged) | - | - | **69.3%** (5.3%) | 45.0% (1.3%) |
 | Fresh attacker's search (17 techniques): attacks that evade | 11% | 11% | 6% | **5%** |
 | Same: clearly harmless twins flagged (docs-like text, TODOs, image links) | 66% | 27% | 61% | **21%** |
+| Same, after the 16 Dec rules fix for image links ([ADR 0015](docs/decisions/0015-the-image-rule-was-the-false-alarm.md)) | - | - | - | **10%** |
 
 **v3** ([ADR 0013](docs/decisions/0013-guard-v3-surfaces-and-ship-criteria.md)) is the model published on the
 Hub and pinned by the CI gate. A fresh black-box search against v2 ([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md))
@@ -89,12 +91,23 @@ partly run because of the free LLM tier's daily token cap (`bench/results/latest
 **Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
 [`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
 agent first reads it, so it is caught at that point (v3 99%, v2 100%, v1 95%, v0 92%). With the real agent
-(gpt-oss-20b, rules-only and unprotected variants), 5 of 24 sleepers (21%) got through unprotected; the
-guard variants of that run are not finished.
+(gpt-oss-20b, one seed), 5 of 24 sleepers (21%) got through unprotected or with rules only and 0 of the
+first 16 per guard version got through with v1, v2 or v3 (95% interval up to 19%); the run stops
+there because the free LLM tier now allows only about 100 requests a day per model, and the harmless
+two-turn tasks were not run for the guard versions.
+
+**A third attempt that did not ship** ([ADR 0014](docs/decisions/0014-guard-v3b-plan-and-ship-criteria.md)):
+"v3b" added nine training languages and four more surface families, was trained with two seeds, and was
+judged by eight criteria written before any data existed. Both seeds failed several (OOD false positives
+5.8-6.4% against a 5.0% limit, harmless twins flagged 31-36% against 25%, image links with a query string still
+56.7% flagged), so **v3 stays published**. It also showed that one training seed moves results more than the
+version-to-version differences above (Arabic attacks caught 4% for one seed and 58% for the other on the same
+data), which is why single-run comparisons in this table should be read with that in mind. The new language
+set is the one place v3 is clearly weak: Swedish attacks 100% caught, Vietnamese 24%, Arabic 11%.
 
 **Latency.** The 30 ms median target is met only for short inputs: DeBERTa-v3-small INT8 takes about
 25 ms (short text, median 22 tokens) to 40 ms (median 87 tokens) end to end, and 50 ms at 128 tokens on
-this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 35 ms on the benchmark texts, not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
+this 8 GB laptop CPU. v3 has the same architecture and size as v2 (its layered scan took p50 30-35 ms on the benchmark texts, and v2 and v3 timed side by side were identical, see the model card; not re-measured with the A/B protocol). A multilingual DistilBERT trained on the same data is 1.5-2.5x faster (27-29 ms
 and 8-11 ms) but misses 25% of unseen-source attacks (OOD recall 75% vs 89%), so it was not shipped.
 In-distribution numbers are flattered by templated attacks, so quote the OOD row. Details:
 [`results/v3_int8.md`](results/v3_int8.md), [`results/v3_challenge.md`](results/v3_challenge.md), [`results/fresh_adaptive_v3.md`](results/fresh_adaptive_v3.md),
