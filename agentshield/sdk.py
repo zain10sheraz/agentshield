@@ -23,6 +23,7 @@ import asyncio
 import functools
 import inspect
 import json
+import os
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -85,15 +86,18 @@ class HttpBackend:
     """Calls a running AgentShield gateway. Standard library only, so the SDK needs no extra
     dependency in the agent's environment."""
 
-    def __init__(self, url: str, timeout: float = 30.0) -> None:
+    def __init__(self, url: str, timeout: float = 30.0, api_key: str | None = None) -> None:
         self.url = url.rstrip("/")
         self.timeout = timeout
+        # the key is only ever sent as a header; never put it in a URL, a log line or an error
+        self._api_key = api_key or os.environ.get("AGENTSHIELD_API_KEY")
 
     def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
         req = urllib.request.Request(
-            self.url + path,
-            data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
+            self.url + path, data=json.dumps(payload).encode(), headers=headers
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
@@ -144,8 +148,11 @@ class Shield:
         agent: str | None = None,
         approve: Approver | None = None,
         timeout: float = 30.0,
+        api_key: str | None = None,
     ) -> Shield:
-        return cls(HttpBackend(url, timeout), agent=agent, approve=approve)
+        """A shield that asks a running gateway. `api_key` (default: $AGENTSHIELD_API_KEY) is
+        sent as `Authorization: Bearer` when the gateway requires keys."""
+        return cls(HttpBackend(url, timeout, api_key), agent=agent, approve=approve)
 
     def scan(self, text: str, source: Source = Source.TOOL_OUTPUT) -> ScanResult:
         return self.backend.scan(text, source)

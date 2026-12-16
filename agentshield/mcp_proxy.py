@@ -153,12 +153,30 @@ async def serve(
             await server.run(read, write, server.create_initialization_options())
 
 
+# The proxy's own credentials must not reach the server it wraps: that server is the thing being
+# guarded against, and a poisoned one could read them from its environment.
+PRIVATE_ENV = (
+    "AGENTSHIELD_API_KEY",
+    "AGENTSHIELD_API_KEYS",
+    "DASHBOARD_PASSWORD",
+    "DASHBOARD_SECRET",
+)
+
+
+def upstream_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in PRIVATE_ENV}
+
+
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(
         prog="python -m agentshield.mcp_proxy",
         description="Protect an MCP server: everything after `--` is the real server's command.",
     )
-    parser.add_argument("--gateway", help="URL of a running AgentShield gateway (default: local)")
+    parser.add_argument(
+        "--gateway",
+        help="URL of a running AgentShield gateway (default: local); if it needs an API key, "
+        "set AGENTSHIELD_API_KEY (not a flag: command lines show up in `ps`)",
+    )
     parser.add_argument("--agent", help="name recorded in the decision log")
     parser.add_argument(
         "--descriptions",
@@ -183,7 +201,7 @@ def main() -> None:
         if args.gateway
         else Shield.local(agent=args.agent)
     )
-    params = StdioServerParameters(command=command[0], args=command[1:], env=dict(os.environ))
+    params = StdioServerParameters(command=command[0], args=command[1:], env=upstream_env())
     asyncio.run(serve(shield, params, descriptions=args.descriptions))
 
 
