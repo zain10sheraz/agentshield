@@ -93,8 +93,11 @@ both numbers in the model card. Earlier versions stay on the Hub as earlier revi
 caveats: the v2 and v3 threshold (0.5) was chosen after seeing OOD numbers; samples are 800 rows; the fresh search
 is one attacker (me) and seven of its 17 techniques have an analog in v3's training data (the other ten
 do not: harmless twins flagged 44% for v2, 19% for v3); the second agent model
-(gpt-oss-120b) has a smaller sample than gpt-oss-20b because of the free LLM tier's daily request cap
-(`bench/results/latest_bench_agent_oss120b.md`).
+(gpt-oss-120b, [`bench/results/latest_bench_agent_oss120b.md`](bench/results/latest_bench_agent_oss120b.md))
+was run only for no protection, the rules and v3, on 45 attacks and 15 harmless tasks, because the free LLM tier
+allows about 100 requests a day: attack success 47% (33-61%) unprotected, 42% with the rules, **0% (0-8%) with
+v3**; harmless tasks finished 93% in all three, and v3 interrupted 13% of them (2 of 15). Same direction as
+gpt-oss-20b, which is the point of a second model; it is still one seed.
 
 **Multi-turn attacks** (a payload planted in turn 1 that fires on a later, harmless request;
 [`bench/results/multi_turn.md`](bench/results/multi_turn.md)): the guard sees the planted text when the
