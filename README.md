@@ -75,6 +75,13 @@ splits for every column, each model at its shipped threshold):
 | Same: clearly harmless twins flagged (docs-like text, TODOs, image links) | 66% | 27% | 61% | **21%** |
 | Same, after the 16 Dec rules fix for image links ([ADR 0015](docs/decisions/0015-the-image-rule-was-the-false-alarm.md)) | - | - | - | **10%** |
 
+**Whole splits, not 800-row samples** (v3 INT8, threshold 0.5, [`results/v3_int8_full_test.md`](results/v3_int8_full_test.md)
+and [`results/v3_int8_full_ood.md`](results/v3_int8_full_ood.md)): the in-distribution test split (3,709 rows) gives
+F1 0.982 with **2.4%** of harmless text flagged (95% interval 1.8-3.2%), meeting the 3% target; the held-out-source
+OOD split (2,676 rows) gives F1 0.934 with **4.8%** flagged (3.6-6.2%), which does not. A threshold of 0.95 brings
+the OOD rate to 2.9% at the cost of 9 points of attacks caught (90.2% to 81.2%), and
+[`docs/deployment.md`](docs/deployment.md) shows how to pick the threshold on your own traffic.
+
 **v3** ([ADR 0013](docs/decisions/0013-guard-v3-surfaces-and-ship-criteria.md)) is the model published on the
 Hub and pinned by the CI gate. A fresh black-box search against v2 ([ADR 0012](docs/decisions/0012-fresh-search-against-v2-and-what-it-found.md))
 found v2 had learned surface shortcuts, so v3 adds seven "surfaces" written as the same text once harmless and once

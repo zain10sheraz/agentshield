@@ -124,6 +124,25 @@ about 0.04, but over the 5% limit I had set before training). The in-distributio
 unchanged. PyTorch (scored on Kaggle), full frozen splits at 0.5: test F1 0.984 (FPR 1.5%), OOD F1
 0.901 (FPR 1.85%, recall 0.830); v2 was 0.986 and 0.895 (FPR 1.65%, recall 0.818).
 
+**Whole splits, not samples** (16 Dec 2026, INT8, threshold 0.5, `results/v3_int8_full_test.md` and
+`results/v3_int8_full_ood.md`; Wilson 95% intervals):
+
+| split | rows | F1 | harmless flagged (FPR) | attacks caught |
+| --- | ---: | ---: | ---: | ---: |
+| test (in-distribution) | 3,709 | 0.982 | **2.4%** (1.8-3.2%) | 98.7% |
+| OOD (unseen sources) | 2,676 | 0.934 | **4.8%** (3.6-6.2%) | 90.2% |
+
+So the project's "false positives <= 3%" target is met on the whole in-distribution test split and is **not**
+met on unseen sources (4.8%; the 800-row sample above said 5.5%, inside the same interval). On the OOD split the
+false positives come from the roleplay-persona prompts of one source (jackhhao: 6.7% of its 630 harmless texts,
+deepset 1.8% of 398). On the test split the weak source is harmless emails from the LLMail data (27% of 59
+flagged) and a few smaller ones (llm_hardneg 7.5%, neuralchemy 6.4%); everything else is under 3%. Raising
+the threshold to 0.95 brings the OOD rate to 2.9% at the price of 9 points of attacks caught (90.2% to
+81.2%; chosen after seeing the split, see `docs/deployment.md` for how to pick one on your own traffic). The
+PyTorch model (scored on Kaggle) is at a different operating point at 0.5 (OOD FPR 1.85%, recall 83.0%; the
+INT8 scores sit higher) with the same ranking quality (AUROC 0.974 vs 0.975); at a matched 3% FPR on OOD it
+catches 86.9% against INT8's 82.2%.
+
 Checks that were not used for training:
 
 | check | v2 | v3 |
